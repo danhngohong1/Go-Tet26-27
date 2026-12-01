@@ -364,7 +364,7 @@ function askText(ph,max,onSend,skip,onSpeech){
 
 /* cấu hình proxy Cloudflare Worker (Groq STT + Gemini backup & viết thơ)
  * Điền URL Worker sau khi deploy (xem worker/README.md), hoặc truyền ?api=https://... trên URL để thử nhanh */
-const API_BASE="";
+const API_BASE="https://api-ongdo.fptelecom.io.vn";
 const API_URL=(new URLSearchParams(location.search).get("api")||API_BASE).replace(/\/+$/,"");
 
 /* khách nói với thầy */
