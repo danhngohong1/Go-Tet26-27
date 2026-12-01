@@ -88,8 +88,9 @@ flowchart TD
 **Bầu trời chung**
 - Màn hình đầu hiện ngay bộ đếm **"972 đèn trời · 312 hoa đăng đã được thả"**; ở bước chọn đèn, mỗi kiểu đèn ghi "… người đã thả". Số tự tăng khi có người thả.
 - Tải 46 đèn mới nhất khi mở, cứ 12 giây tải thêm đèn mới của người khác.
+- **Tên người thả hiện ngay dưới mỗi đèn** (ví dụ Thùy, TuấnPA, Ngọc Anh), đèn gần được ưu tiên, tên nào đè lên tên khác thì tạm ẩn. Tên dưới hoa đăng hiện khi mặt hồ không bị giao diện che (lúc châm đèn và lúc "Ngắm bầu trời đèn").
 - Chạm vào đèn bất kỳ để đọc tên gọi và điều ước.
-- Trên trời chỉ hiện **tên gọi ngắn** (Trần Thị Thùy → "Thùy", Nguyễn Ngọc Anh → "Ngọc Anh"). **Không bao giờ hiện số điện thoại.**
+- Trên trời chỉ hiện **tên gọi**, bỏ họ phổ biến (Trần Thị Thùy → "Thùy", Nguyễn Ngọc Anh → "Ngọc Anh", Nguyễn Hoàng → "Hoàng"); biệt danh như "TuấnPA" giữ nguyên. **Không bao giờ hiện số điện thoại.**
 
 **Thiệp kỷ niệm 1080×1350** (ghép ngay trên máy khách)
 - Logo FPT Telecom, huy hiệu FTEL30 × GO!, đèn của khách rực sáng, điều ước và họ tên bằng thư pháp, cành mai, đèn của mọi người ở xa.

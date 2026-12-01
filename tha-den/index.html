@@ -799,10 +799,30 @@ const SCENE = {
     // cành mai phía trước + cánh rơi
     c.save(); c.translate(W, 0); c.rotate(Math.sin(t * .6) * .008); c.drawImage(this.mai, -this.maiW, 0, this.maiW, this.maiH); c.restore();
     for (const p of this.canh) { c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = '#f7c43d'; c.beginPath(); c.ellipse(0, 0, 2.6 * k * 1.2, 4 * k * 1.2, 0, 0, 6.3); c.fill(); c.restore(); }
+    // tên người thả dưới mỗi đèn (đèn to/gần được ưu tiên, bỏ tên nếu đè lên tên khác)
+    this.veTen(troi, hoa);
     // nhãn đèn của khách
     for (const p of troi.concat(hoa)) if (p.e.mine && !p.e.an) this.nhan(p, 'Đèn của ' + p.e.ten);
     this.vePhu();
     this.cache = troi.concat(hoa);
+  },
+  veTen(troi, hoa) {
+    const c = ctx, { hz, H } = this, da = [];
+    const ds = troi.filter((p) => p.y < hz * .8 - p.w * .7 && p.y > 50).concat(S.hoHien ? hoa.filter((p) => p.y < H - 10) : [])
+      .filter((p) => p.e.ten && !p.e.mine && !p.e.an && p.w >= 15).sort((a, b) => b.w - a.w);
+    c.textAlign = 'center'; c.textBaseline = 'top';
+    for (const p of ds) {
+      const fs = clamp(p.w * .3, 10, 13), hoaD = p.e.kieu === 'hoa-dang';
+      c.font = '500 ' + fs + 'px "Be Vietnam Pro",sans-serif';
+      const tw = c.measureText(p.e.ten).width, x = clamp(p.x, tw / 2 + 6, this.W - tw / 2 - 6), y = p.y + (hoaD ? p.w * .28 : p.w * .72) + 3;
+      if (y < 72) continue; // không đè lên thanh logo phía trên
+      const r = [x - tw / 2 - 3, y - 2, x + tw / 2 + 3, y + fs + 2];
+      if (da.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;
+      da.push(r);
+      const a = hoaD ? .75 : clamp(.45 + .5 * p.e.sd, .5, .9);
+      c.fillStyle = 'rgba(5,6,20,' + a * .8 + ')'; c.fillText(p.e.ten, x + .8, y + 1);
+      c.fillStyle = 'rgba(255,236,200,' + a + ')'; c.fillText(p.e.ten, x, y);
+    }
   },
   veSprite(p, t, a) {
     const c = ctx, sp = SP[p.e.kieu], s = p.w / sp.w, fl = .75 + .25 * Math.sin(t * 7 + p.e.ph) * Math.sin(t * 3.1 + p.e.ph * 2);
@@ -891,6 +911,7 @@ let henGio = null;
 function sang(id) {
   document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id));
   S.man = id; $('#pill').classList.remove('on'); anTip();
+  S.hoHien = id === 's-cham'; // mặt hồ không bị giao diện che thì mới ghi tên dưới hoa đăng
   clearTimeout(henGio);
   if (id === 's-thiep') datTuVe();
   const el = document.getElementById(id); const inp = el && el.querySelector('input,textarea');
@@ -1128,7 +1149,7 @@ async function taoThiep(den, kq) {
 }
 $('#b-luu').addEventListener('click', () => { datTuVe(); const a = document.createElement('a'); a.href = S.thiepUrl; a.download = 'tha-den-uoc-nguyen.jpg'; document.body.appendChild(a); a.click(); a.remove(); });
 $('#b-chia').addEventListener('click', async () => { datTuVe(); try { await navigator.share({ files: [S.thiepFile], title: 'Thả đèn ước nguyện', text: 'Điều ước đầu năm của mình cùng FPT Telecom 🏮' }); } catch (e) {} });
-$('#b-ngam').addEventListener('click', () => { document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on')); $('#pill').classList.add('on'); datTuVe(); });
+$('#b-ngam').addEventListener('click', () => { document.querySelectorAll('.scr').forEach((s) => s.classList.remove('on')); S.hoHien = true; $('#pill').classList.add('on'); datTuVe(); });
 $('#pill').addEventListener('click', () => sang('s-thiep'));
 $('#b-tiep').addEventListener('click', nguoiTiep);
 function nguoiTiep() {

@@ -74,14 +74,19 @@
     var t = String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
     if (t.length < 2 || t.length > 30) return null;
     if (!/^[\p{L} .'-]+$/u.test(t)) return null;
-    // Viết hoa chữ cái đầu mỗi từ: "trần thị thùy" → "Trần Thị Thùy"
-    return t.split(' ').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }).join(' ');
+    // Viết hoa chữ cái đầu mỗi từ, giữ nguyên phần còn lại: "trần thị thùy" → "Trần Thị Thùy", "TuấnPA" giữ "TuấnPA"
+    return t.split(' ').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
   }
 
-  /** Tên hiện công khai trên bầu trời: tối đa 2 chữ cuối (Trần Thị Thùy → Thị Thùy → "Thùy" nếu tên đệm là Thị/Văn). */
+  // Họ phổ biến (bỏ khỏi tên hiện trên trời). Không đưa Hoàng, Mai, Hà, Lâm, Châu, Cao vì cũng hay là tên gọi.
+  var HO = ['nguyễn', 'trần', 'lê', 'phạm', 'huỳnh', 'phan', 'vũ', 'võ', 'đặng', 'bùi', 'đỗ', 'hồ', 'ngô', 'dương', 'lý',
+    'đào', 'đinh', 'trương', 'trịnh', 'đoàn', 'lương', 'tạ', 'tô', 'vương', 'thái', 'kiều', 'quách', 'tăng', 'lưu', 'triệu'];
+  /** Tên gọi hiện công khai trên bầu trời, không lộ họ tên đầy đủ:
+   *  "Trần Thị Thùy" → "Thùy", "Nguyễn Ngọc Anh" → "Ngọc Anh", "Nguyễn Hoàng" → "Hoàng", "Ngọc Anh" → "Ngọc Anh", "TuấnPA" → "TuấnPA" */
   function tenNgan(ten) {
     var p = String(ten || '').trim().split(/\s+/);
-    if (p.length <= 2) return p.join(' ');
+    if (p.length >= 2 && HO.indexOf(p[0].toLowerCase()) >= 0) p = p.slice(1);
+    if (p.length <= 1) return p.join(' ');
     var a = p[p.length - 2], b = p[p.length - 1];
     if (/^(thị|văn|thi|van)$/i.test(a)) return b;
     return a + ' ' + b;
