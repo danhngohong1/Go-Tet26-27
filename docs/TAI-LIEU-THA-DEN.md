@@ -39,7 +39,7 @@ Khách quét QR, nhập **họ tên + số điện thoại**, viết một đi�
 | Hình thức | 1 trang game (`tha-den/index.html`) + 1 trang quản trị (`tha-den/admin.html`) + máy chủ Node nhỏ (`tha-den/server.js`) + cơ sở dữ liệu Postgres (Neon) |
 | Thu thập | Họ tên, số điện thoại, điều ước, kiểu đèn, booth, thời gian. Có ô đồng ý bắt buộc. |
 | Lộc | Mỗi **số điện thoại nhận lộc 1 lần**. Thả thêm vẫn được, nhưng thiệp ghi "đã nhận lộc ở lần thả trước". |
-| Chế độ demo | Mở trang game trên host tĩnh (GitHub Pages) thì game tự chạy chế độ demo: có sẵn 30 điều ước mẫu, dữ liệu chỉ lưu trên máy đang mở. Dùng để trình duyệt ý tưởng. |
+| Chế độ demo | Mở trang game trên host tĩnh (GitHub Pages) thì game tự chạy chế độ demo: có sẵn 30 điều ước mẫu, dữ liệu chỉ lưu trên máy đang mở. Dùng để trình duyệt ý tưởng. Muốn ép chạy demo ở bất kỳ đâu: thêm `?demo=1` vào link. |
 
 ---
 

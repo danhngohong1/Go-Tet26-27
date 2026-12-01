@@ -253,6 +253,10 @@ const CONFIG = {
    ===================================================================== */
 const qs = new URLSearchParams(location.search);
 const BOOTH = (qs.get('booth') || '').slice(0, 40);
+// Ép chạy chế độ demo: thêm ?demo=1 vào link (hoặc đặt window.THA_DEN_DEMO = true trước script)
+const EP_DEMO = qs.get('demo') === '1' || window.THA_DEN_DEMO === true;
+// Bản nhúng (ví dụ xem thử trong khung khác): ẩn nút tải/chia sẻ và link sang game khác
+const NHUNG = window.THA_DEN_NHUNG === true;
 const API = qs.get('api') ? qs.get('api').replace(/\/+$/, '') + '/api/den' : new URL('api/den', location.href).href;
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -299,8 +303,13 @@ async function layJson(url, opt, ms) {
     const j = await r.json(); j.http = r.status; return j;
   } finally { clearTimeout(t); }
 }
+function vaoDemo() {
+  S.che = 'demo'; $('#demo').hidden = false;
+  const ds = demoDs(); ds.forEach((d) => SCENE.them(d, false)); datTong(ds.length); S.maxId = ds.length;
+}
 async function taiDen(lanDau) {
   if (S.che === 'demo') return;
+  if (EP_DEMO) { vaoDemo(); return; }
   try {
     const j = await layJson(API + '?limit=' + CONFIG.toiDaDen + (lanDau ? '' : '&sau=' + S.maxId), {}, lanDau ? 9000 : 8000);
     if (!j.ok) throw new Error('loi');
@@ -309,10 +318,7 @@ async function taiDen(lanDau) {
     const moi = j.den.filter((d) => d.id > S.maxId).reverse();
     for (const d of moi) { S.maxId = Math.max(S.maxId, d.id); if (!SCENE.coDen(d.id)) SCENE.them(d, !lanDau); }
   } catch (e) {
-    if (e.tinh && S.che === 'cho') { // trang tĩnh không có máy chủ → chế độ demo
-      S.che = 'demo'; $('#demo').hidden = false;
-      const ds = demoDs(); ds.forEach((d) => SCENE.them(d, false)); datTong(ds.length); S.maxId = ds.length;
-    }
+    if (e.tinh && S.che === 'cho') vaoDemo(); // trang tĩnh không có máy chủ → chế độ demo
   }
 }
 function datTong(n) {
@@ -1043,6 +1049,7 @@ function hienThiep(kq) {
   if (kq.ok && kq.nhanLoc === false) { loc.className = 'loc da'; loc.innerHTML = icon + '<p>' + CONFIG.locDaNhan + '<span class="so">' + so + '</span></p>'; }
   else { loc.className = 'loc'; loc.innerHTML = icon + '<p>' + (kq.cho ? CONFIG.locChoGui : CONFIG.locMoi) + '<span class="so">' + so + '</span></p>'; }
   $('#b-chia').hidden = !(navigator.canShare && S.thiepFile && navigator.canShare({ files: [S.thiepFile] }));
+  if (NHUNG) { $('#b-luu').hidden = true; $('#b-chia').hidden = true; }
   $('#b-luu').style.gridColumn = $('#b-chia').hidden ? '1 / -1' : '';
   sang('s-thiep');
 }
@@ -1121,7 +1128,7 @@ function nguoiTiep() {
   sang('s-dau');
 }
 const linkWrap = $('#links');
-CONFIG.links.filter((l) => l.href).forEach((l) => { const a = document.createElement('a'); a.href = l.href; a.textContent = l.ten; linkWrap.appendChild(a); });
+(NHUNG ? [] : CONFIG.links).filter((l) => l.href).forEach((l) => { const a = document.createElement('a'); a.href = l.href; a.textContent = l.ten; linkWrap.appendChild(a); });
 
 // Chạm vào đèn người khác trên trời để đọc điều ước
 const tip = $('#tip'); let tipHen = null;
