@@ -131,7 +131,7 @@ function geminiEndpoint(model, apiKey) {
 
 async function sttGemini(audioBytes, mimeType, promptHint, env) {
   if (!env.GEMINI_API_KEY) throw new Error("Missing GEMINI_API_KEY");
-  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
+  const model = env.GEMINI_MODEL || "gemini-flash-lite-latest";
   const b64 = bytesToBase64(audioBytes);
   const url = geminiEndpoint(model, env.GEMINI_API_KEY);
 
@@ -160,11 +160,11 @@ async function sttGemini(audioBytes, mimeType, promptHint, env) {
         ],
         generationConfig: {
           temperature: 0,
-          maxOutputTokens: 200,
+          maxOutputTokens: 160,
         },
       }),
     },
-    12000
+    7000
   );
 
   if (!res.ok) {
@@ -187,7 +187,7 @@ function parseJsonObject(raw) {
 
 async function poemGemini(prompt, env) {
   if (!env.GEMINI_API_KEY) throw new Error("Missing GEMINI_API_KEY");
-  const model = env.GEMINI_MODEL || "gemini-3.8-flash";
+  const model = env.GEMINI_MODEL || "gemini-flash-lite-latest";
   const url = geminiEndpoint(model, env.GEMINI_API_KEY);
 
   const res = await fetchWithTimeout(

@@ -407,8 +407,8 @@ async function cloudStart(){
   return;
  }
  const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
- try{mr=mime?new MediaRecorder(mrStream,{mimeType:mime}):new MediaRecorder(mrStream)}
- catch(e){cloudCleanup();if(SR&&!srOff){srStart()}else micMsg("Máy chưa hỗ trợ ghi âm. Con gõ chữ giúp thầy nhé.",true);return}
+ try{mr=new MediaRecorder(mrStream,mime?{mimeType:mime,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000})}
+ catch(e){try{mr=mime?new MediaRecorder(mrStream,{mimeType:mime}):new MediaRecorder(mrStream)}catch(e2){cloudCleanup();if(SR&&!srOff){srStart()}else micMsg("Máy chưa hỗ trợ ghi âm. Con gõ chữ giúp thầy nhé.",true);return}}
  const startedAt=Date.now();let heard=false,lastVoice=startedAt,noiseSum=0,noiseN=0,voiceStreak=0,vadReady=false;
  mr.ondataavailable=e=>{if(e.data&&e.data.size>0)mrChunks.push(e.data)};
  mr.onstop=async()=>{
@@ -418,9 +418,9 @@ async function cloudStart(){
   cloudCleanup();
   if(mrCancel){mrCancel=false;setMicUi(false,"Bấm để nói với thầy","");return}
   const blob=new Blob(chunks,{type:usedMime});
-  if(!didHear||blob.size<1800){setMicUi(false,"Bấm để nói với thầy","Thầy chưa nghe rõ, con bấm nói to hơn một chút hoặc gõ nhé.");return}
+  if(!didHear||blob.size<900){setMicUi(false,"Bấm để nói với thầy","Thầy chưa nghe rõ, con bấm nói to hơn một chút hoặc gõ nhé.");return}
   mrBusy=true;duck();setMicUi(false,"Thầy đang nghe lại…","Thầy đang lắng nghe câu con nói…");
-  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),14000);
+  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),10000);
   try{
    const fd=new FormData();
    fd.append("audio",blob,usedMime.includes("mp4")?"speech.m4a":"speech.webm");
@@ -448,13 +448,13 @@ async function cloudStart(){
     an.getByteTimeDomainData(buf);
     let sum=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;sum+=v*v}
     const rms=Math.sqrt(sum/buf.length),now=Date.now();
-    if(now-startedAt<350){noiseSum+=rms;noiseN++;return}
+    if(now-startedAt<200){noiseSum+=rms;noiseN++;return}
     const floor=noiseN?noiseSum/noiseN:0.008;
-    const thr=Math.max(0.024,floor*2.3);
+    const thr=Math.max(0.022,floor*2.2);
     if(rms>thr){voiceStreak++;if(voiceStreak>=2){heard=true;lastVoice=now}}else{voiceStreak=0}
-    if(heard&&now-lastVoice>1400&&now-startedAt>1100)micStop(false);
-    else if(!heard&&now-startedAt>6500)micStop(false);
-   },100);
+    if(heard&&now-lastVoice>750&&now-startedAt>650)micStop(false);
+    else if(!heard&&now-startedAt>5500)micStop(false);
+   },80);
   }
  }catch(e){}
  duck();

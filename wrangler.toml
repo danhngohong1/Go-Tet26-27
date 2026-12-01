@@ -5,5 +5,5 @@ compatibility_date = "2025-11-01"
 [vars]
 ALLOWED_ORIGINS = "*"
 GROQ_STT_MODEL = "whisper-large-v3"
-GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_MODEL = "gemini-flash-lite-latest"
 GROQ_LLM_MODEL = "llama-3.3-70b-versatile"
