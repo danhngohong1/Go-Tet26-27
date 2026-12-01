@@ -1,4 +1,5 @@
-# Render Blueprint – deploy game Thầy Đồ AI dạng static site (miễn phí, không cần thẻ)
+# Render Blueprint – deploy 2 game dạng static site (miễn phí, không cần thẻ)
+# Mỗi game là một static site riêng; trang chọn game ở gốc repo dùng khi deploy cả repo (GitHub Pages).
 services:
   - type: web
     name: thay-do-ai
@@ -10,3 +11,13 @@ services:
       - path: /*
         name: Permissions-Policy
         value: microphone=(self), camera=(self)
+  - type: web
+    name: lac-que
+    runtime: static
+    rootDir: lac-que
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Permissions-Policy
+        value: microphone=(self), camera=(self), accelerometer=(self), gyroscope=(self)
