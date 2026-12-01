@@ -261,25 +261,29 @@ const REVEAL={
  E(){let t=actx.currentTime+.1;const ph=[[P[4],.5],[P[5],.4,1],[P[4],.6,1],[P[2],.8],[P[3],.5,1],[P[2],.4],[P[0],1.2,1],[P[2],.5],[P[3],.5],[P[4],.6,1],[P[5],.4,1],[P[4],1.4,1]];let end=bau(ph,t);pluck(P[0]/2,t,.2,3);const loop=()=>{if(!mBus)return;if(actx.currentTime>end-1)end=bau(ph,end+.4);mT=setTimeout(loop,300)};loop()},
  F(){}
 };
-/* nhạc nền màn hình đầu: file nhac-nen.mp3 (lặp lại), nhỏ nhẹ, mờ dần khi vào lắc */
+/* nhạc nền (file nhac-nen.mp3, lặp lại): phát ở màn hình đầu và khi lá xăm lật ra, mờ dần lúc lắc */
 let lBus=null,lEl=null,lSrc=null,lOn=false;
-function lobbyStart(){
- if(lOn||!actx||!musicOn||$("vStart").hidden)return;actx.resume();
+function bgPlay(){
+ if(lOn||!actx||!musicOn)return;actx.resume();
  if(!lEl){lEl=new Audio("nhac-nen.mp3");lEl.loop=true;lEl.preload="auto";lEl.playsInline=true;
   try{lSrc=actx.createMediaElementSource(lEl);lBus=actx.createGain();lBus.gain.value=.0001;lSrc.connect(lBus);lBus.connect(actx.destination)}catch(e){lBus=null}}
- lOn=true;const p=lEl.play();if(p&&p.catch)p.catch(()=>{lOn=false;$("lobbyBtn").hidden=false});
+ lOn=true;const p=lEl.play();if(p&&p.catch)p.catch(()=>{lOn=false;if(!$("vStart").hidden)$("lobbyBtn").hidden=false});
  if(lBus){lBus.gain.cancelScheduledValues(actx.currentTime);lBus.gain.setTargetAtTime(.6,actx.currentTime,.6)}else lEl.volume=.6;
- $("lobbyBtn").hidden=true;
 }
-function lobbyStop(){if(!lOn)return;lOn=false;const el=lEl;
+function bgStop(){if(!lOn)return;lOn=false;const el=lEl;
  if(lBus){lBus.gain.cancelScheduledValues(actx.currentTime);lBus.gain.setTargetAtTime(.0001,actx.currentTime,.3)}
  setTimeout(()=>{if(!lOn&&el)el.pause()},1200)}
-const NHAC=((new URLSearchParams(location.search).get("nhac")||"A").toUpperCase().match(/^[A-F]$/)||["A"])[0];
+function lobbyStart(){if($("vStart").hidden)return;bgPlay();if(lOn)$("lobbyBtn").hidden=true}
+function lobbyStop(){bgStop()}
+/* nhạc khi lá xăm lật ra: mặc định là nhạc nền trên; ?nhac=A…E là các mẫu tự soạn cũ, ?nhac=F là không nhạc */
+const NHAC=((new URLSearchParams(location.search).get("nhac")||"N").toUpperCase().match(/^[A-FN]$/)||["N"])[0];
 function musicStart(){
- musicStop();if(!actx||!musicOn||NHAC==="F")return;actx.resume();mBus=actx.createGain();mBus.gain.value=.55;mBus.connect(actx.destination);
+ musicStop();if(!actx||!musicOn||NHAC==="F")return;actx.resume();
+ if(NHAC==="N"){bgPlay();return}
+ mBus=actx.createGain();mBus.gain.value=.55;mBus.connect(actx.destination);
  try{REVEAL[NHAC]()}catch(e){}
 }
-function musicStop(){clearTimeout(mT);if(mBus){const b=mBus;try{b.gain.setTargetAtTime(0,actx.currentTime,.25)}catch(e){}setTimeout(()=>{try{b.disconnect()}catch(e){}},1200);mBus=null}}
+function musicStop(){clearTimeout(mT);if(NHAC==="N")bgStop();if(mBus){const b=mBus;try{b.gain.setTargetAtTime(0,actx.currentTime,.25)}catch(e){}setTimeout(()=>{try{b.disconnect()}catch(e){}},1200);mBus=null}}
 
 /* ---------- hiệu ứng: ống nghiêng dần, que trượt ra ---------- */
 const ease=t=>1-Math.pow(1-t,3),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

@@ -27,7 +27,7 @@ Trang gốc [`index.html`](index.html) là **trang chọn game**, dẫn tới ha
 - Ống xăm nghiêng dần, que trồi lên rồi trượt ra rơi nảy; tiếng lắc xăm và tiếng que rơi thu âm thật.
 - 24 quẻ đều tốt, thơ lục bát đúng vần, lời giải 5 mặt, tuổi can chi theo năm âm lịch, số may mắn theo ngày sinh.
 - Mỗi quẻ một câu chúc có vần của FPT Telecom, ví dụ *"Tiền vào như nước, mạng nhà chẳng chậm bước."*
-- Nhạc nền Tết ở màn hình đầu, 6 mẫu nhạc khi lá xăm lật ra (`?nhac=A…F`), phát được cả khi iPhone gạt im lặng.
+- Nhạc nền Tết ở màn hình đầu và khi lá xăm lật ra (có thể đổi sang mẫu tự soạn bằng `?nhac=A…F`), phát được cả khi iPhone gạt im lặng.
 - Ghi chú rõ nội dung quẻ chỉ mang tính giải trí.
 
 ## Deploy nhanh

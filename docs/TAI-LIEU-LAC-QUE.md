@@ -51,7 +51,7 @@ flowchart TD
     B -->|iPhone: cho phép cảm biến chuyển động| C[Màn hình lắc]
     C -->|Lắc cộng dồn 6 giây<br/>hoặc nhấn giữ 6 giây| D[Ống nghiêng dần, que trồi lên<br/>tiếng xin xăm thật]
     D --> E[Que trượt ra, rơi nảy<br/>tiếng 'cạch', máy rung]
-    E --> F[Lá xăm lật ra<br/>nhạc lá xăm]
+    E --> F[Lá xăm lật ra<br/>nhạc nền Tết]
     F --> G{Khách chọn}
     G --> H[Lưu lá xăm / Chia sẻ ảnh]
     G --> I[Lắc quẻ khác]
@@ -71,7 +71,7 @@ flowchart TD
    - Mốc hồi hộp kèm rung nhẹ: 1,5 giây *"Lắc tiếp nào…"*, 3 giây *"Ống xăm đang nóng lên…"*, 4,5 giây *"Sắp ra rồi, lắc thêm chút nữa!"*.
    - Máy không có cảm biến: **nhấn giữ** ống xăm hoặc nút **Hoặc nhấn giữ vào đây để lắc** đủ 6 giây.
 5. **Que rơi.** Đủ 6 giây, ống dựng thẳng lại, que xăm trượt ra, rơi xuống trước ống và nảy, kèm tiếng "cạch" thật và máy rung.
-6. **Lá xăm lật ra**, kèm nhạc (mặc định đàn tranh khai xuân). Nội dung xem [mục 3.3](#33-lá-xăm).
+6. **Lá xăm lật ra**, kèm nhạc (mặc định là bài nhạc nền Tết, giống màn hình đầu). Nội dung xem [mục 3.3](#33-lá-xăm).
 7. **Các nút:** Lưu lá xăm, Lắc quẻ khác (không bao giờ ra trùng quẻ vừa nhận), Người tiếp theo, Tắt nhạc / Bật nhạc, link **Ghé xin chữ Thầy Đồ AI →**. Không ai chạm vào trong **2 phút**, game tự quay về màn hình đầu.
 
 ---
@@ -124,16 +124,17 @@ Từ trên xuống:
 
 | Lúc | Âm thanh | Nguồn |
 |---|---|---|
-| Màn hình đầu | Nhạc nền Tết, lặp lại, mờ dần khi bấm Bắt đầu lắc quẻ và phát tiếp khi bấm Người tiếp theo (`lobbyStart`, file `lac-que/nhac-nen.mp3`, ~2,8 MB, 3 phút 17 giây) | *Nhạc Nền Tạo Không Khí Tết Cho Video* – AudioBay |
+| Màn hình đầu | Nhạc nền Tết, lặp lại, mờ dần khi bấm Bắt đầu lắc quẻ, phát tiếp khi lá xăm lật ra và khi bấm Người tiếp theo (`lobbyStart`, file `lac-que/nhac-nen.mp3`, ~2,8 MB, 3 phút 17 giây) | *Nhạc Nền Tạo Không Khí Tết Cho Video* – AudioBay |
 | Đang lắc | Tiếng lắc xăm thật, lặp liền mạch, to khi lắc, nhỏ dần khi dừng (`loopLevel`) | Vietnam Sound Library, giây 0,95–4,07 |
 | Que rơi | Tiếng "cạch" ngân (`playDrop`) | Vietnam Sound Library, giây 18,68–19,85 |
-| Lá xăm lật ra | Đoạn mở màn rồi nhạc nhẹ chạy suốt lúc đọc quẻ (`musicStart`) | Tự soạn, tạo bằng Web Audio |
+| Lá xăm lật ra | Mặc định: bài nhạc nền Tết phát tiếp suốt lúc đọc quẻ (`musicStart`). Có thể đổi sang mẫu tự soạn bằng `?nhac=` | AudioBay / tự soạn bằng Web Audio |
 
-**6 mẫu nhạc lá xăm**, chọn bằng tham số `?nhac=` trên link (mặc định A):
+**Nhạc lá xăm**, chọn bằng tham số `?nhac=` trên link:
 
 | Mẫu | Nhạc | Link |
 |---|---|---|
-| A | Đàn tranh khai xuân | `.../lac-que/` hoặc `?nhac=A` |
+| (mặc định) | Bài nhạc nền Tết của AudioBay, giống màn hình đầu | `.../lac-que/` |
+| A | Đàn tranh khai xuân | `?nhac=A` |
 | B | Trống chiêng khai hội | `?nhac=B` |
 | C | Chuông gió và sáo | `?nhac=C` |
 | D | Pháo hoa trúng quẻ | `?nhac=D` |
@@ -210,7 +211,7 @@ Tỷ lệ: 8 Đại Cát, 8 Thượng Cát, 5 Trung Cát, 3 Bình An.
 | `NEED`, `loop()`, `active()`, `holdStart()` | Đo thời gian lắc |
 | `poseTube()`, `dropStick()`, `resetTube()`, `bounceY()` | Hiệu ứng ống nghiêng, que trượt ra rơi nảy |
 | `SND`, `audioInit()`, `loopLevel()`, `playDrop()`, `unmuteIOS()` | Âm thanh thật và mở khóa âm thanh iPhone |
-| `lobbyStart()`, `REVEAL`, `NHAC`, `musicStart()`, `pluck()` | Nhạc nền màn hình đầu và nhạc lá xăm |
+| `bgPlay()`, `bgStop()`, `lobbyStart()`, `REVEAL`, `NHAC`, `musicStart()`, `pluck()` | Nhạc nền (file) và các mẫu nhạc lá xăm tự soạn |
 | `fill()`, `makeImage()` | Hiện lá xăm, vẽ ảnh lưu về máy |
 
 ---
@@ -284,7 +285,7 @@ Mọi nội dung nằm trong `lac-que/index.html`, sửa trực tiếp:
 | Màu, tháng may mắn | `COLORS`, `MONTHS` |
 | Thời gian phải lắc | Hằng `NEED` (mili giây, hiện là 6000) |
 | Độ nhạy cảm biến | Số `4` trong `if(d>4)active()` (nhỏ hơn thì nhạy hơn) |
-| Nhạc lá xăm mặc định | Chữ `"A"` trong hằng `NHAC` |
+| Nhạc lá xăm mặc định | Chữ `"N"` trong hằng `NHAC` (N = nhạc nền file; A–E = mẫu tự soạn; F = không nhạc) |
 | Nhạc nền màn hình đầu | Thay file `lac-que/nhac-nen.mp3` (giữ tên; nên nén MP3 96 kbps cho nhẹ) |
 | Tiếng lắc, tiếng que rơi | Chạy `python3 lac-que/tools/cat_am_thanh.py <file-gốc.mp3>` (xem hướng dẫn trong file) |
 
@@ -320,3 +321,4 @@ Mọi nội dung nằm trong `lac-que/index.html`, sửa trực tiếp:
 | 01/12/2026 | Nhạc khi lá xăm lật ra (6 mẫu, chọn bằng `?nhac=`), phát được khi iPhone gạt im lặng. |
 | 01/12/2026 | Nhạc nền nhẹ ở màn hình đầu. Đưa vào repo Go-Tet26-27, chạy song song với Thầy Đồ AI. |
 | 01/12/2026 | Thay nhạc nền màn hình đầu bằng bài *Nhạc Nền Tạo Không Khí Tết Cho Video* (AudioBay). |
+| 01/12/2026 | Nhạc khi lá xăm lật ra mặc định cũng dùng bài nhạc nền này; các mẫu cũ vẫn chọn được bằng `?nhac=A…F`. |
