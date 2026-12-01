@@ -8,11 +8,10 @@
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_PROMPT_CHARS = 4000;
 
-// Các câu ảo giác (hallucination) phổ biến của Whisper khi audio quá nhỏ / chỉ có tạp âm
-const WHISPER_NOISE_RE = /^(cảm ơn (các bạn )?(đã )?(xem|theo dõi|lắng nghe)|hãy (đăng ký|subscribe|like)|chào mừng các bạn|thank you( for watching)?|thanks for watching|subtitles by|amara\.org|\.{2,}|\s*)$/i;
+// Các câu ảo giác (hallucination) phổ biến của Whisper tiếng Việt khi audio là im lặng hoặc tạp âm
+const WHISPER_NOISE_RE = /(ghiền mì gõ|la la school|subscribe|đăng ký kênh|video hấp dẫn|cảm ơn (các bạn|quý vị)? ?(đã )?(xem|theo dõi|lắng nghe)|hẹn gặp lại|thank you( for watching)?|thanks for watching|subtitles by|amara\.org)/i;
 
-const DEFAULT_STT_PROMPT =
-  "Khách người Việt nói tên riêng hoặc điều mong cầu đầu năm Tết tại gian hàng ông đồ cho chữ: sức khỏe, tài lộc, sự nghiệp, học hành, gia đạo, tình duyên, bình an, đỗ đạt, phát tài, an khang.";
+const DEFAULT_STT_PROMPT = "Tiếng Việt.";
 
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "*";
@@ -47,7 +46,7 @@ function cleanTranscript(text) {
     .replace(/\s+/g, " ")
     .replace(/^["'“”\s]+|["'“”\s]+$/g, "")
     .trim();
-  if (!t || WHISPER_NOISE_RE.test(t)) return "";
+  if (!t || /^[\s.,!?…-]+$/.test(t) || WHISPER_NOISE_RE.test(t)) return "";
   return t;
 }
 
@@ -87,15 +86,15 @@ async function fetchWithTimeout(url, options, timeoutMs) {
 
 async function sttGroq(audioBytes, mimeType, promptHint, env) {
   if (!env.GROQ_API_KEY) throw new Error("Missing GROQ_API_KEY");
-  const model = env.GROQ_STT_MODEL || "whisper-large-v3-turbo";
+  const model = env.GROQ_STT_MODEL || "whisper-large-v3";
   const ext = extFromMime(mimeType);
   const fd = new FormData();
   fd.append("file", new Blob([audioBytes], { type: baseMime(mimeType) }), `speech.${ext}`);
   fd.append("model", model);
   fd.append("language", "vi");
   fd.append("temperature", "0");
-  fd.append("response_format", "json");
-  fd.append("prompt", (promptHint || DEFAULT_STT_PROMPT).slice(0, 400));
+  fd.append("response_format", "verbose_json");
+  if (promptHint) fd.append("prompt", promptHint.slice(0, 240));
 
   const res = await fetchWithTimeout(
     "https://api.groq.com/openai/v1/audio/transcriptions",
@@ -113,7 +112,15 @@ async function sttGroq(audioBytes, mimeType, promptHint, env) {
   }
 
   const data = await res.json();
-  return cleanTranscript(data && data.text);
+  const segs = Array.isArray(data && data.segments) ? data.segments : [];
+  if (segs.length > 0) {
+    const avgNoSpeech = segs.reduce((s, x) => s + (x.no_speech_prob || 0), 0) / segs.length;
+    const avgLogProb = segs.reduce((s, x) => s + (x.avg_logprob || 0), 0) / segs.length;
+    if (avgNoSpeech > 0.6) return { text: "", lowConf: true };
+    if (avgLogProb < -0.95) return { text: "", lowConf: true };
+  }
+  const text = cleanTranscript(data && data.text);
+  return { text, lowConf: !text };
 }
 
 function geminiEndpoint(model, apiKey) {
@@ -276,17 +283,22 @@ async function handleStt(request, env) {
   const mimeType = audio.type || "audio/webm";
   const errors = [];
 
-  // 1. Chính: Groq Whisper Large v3 Turbo
+  // 1. Chính: Groq Whisper Large v3
   if (env.GROQ_API_KEY) {
     try {
-      const text = await sttGroq(audioBytes, mimeType, promptHint, env);
-      return jsonResponse({ text, provider: "groq" }, 200, request, env);
+      const { text, lowConf } = await sttGroq(audioBytes, mimeType, promptHint, env);
+      if (text && !lowConf) {
+        return jsonResponse({ text, provider: "groq" }, 200, request, env);
+      }
+      if (!env.GEMINI_API_KEY) {
+        return jsonResponse({ text: "", provider: "groq" }, 200, request, env);
+      }
     } catch (e) {
       errors.push(String(e.message || e));
     }
   }
 
-  // 2. Backup: Gemini Free Tier
+  // 2. Backup / kiểm tra lại khi Whisper không chắc chắn: Gemini
   if (env.GEMINI_API_KEY) {
     try {
       const text = await sttGemini(audioBytes, mimeType, promptHint, env);

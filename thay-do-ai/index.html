@@ -390,13 +390,14 @@ function cloudCleanup(){
  if(mrVadSrc){try{mrVadSrc.disconnect()}catch(e){}mrVadSrc=null}
  if(mrStream){mrStream.getTracks().forEach(t=>t.stop());mrStream=null}
  mr=null;
+ duck();
 }
 async function cloudStart(){
  if(mrBusy)return;
  mrCancel=false;mrChunks=[];
  setMicUi(true,"Đang mở micro…","Đang mở micro…");
  try{
-  mrStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  mrStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
  }catch(e){
   setMicUi(false,"Bấm để nói với thầy");
   if(e&&(e.name==="NotAllowedError"||e.name==="PermissionDeniedError")){
@@ -408,16 +409,18 @@ async function cloudStart(){
  const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
  try{mr=mime?new MediaRecorder(mrStream,{mimeType:mime}):new MediaRecorder(mrStream)}
  catch(e){cloudCleanup();if(SR&&!srOff){srStart()}else micMsg("Máy chưa hỗ trợ ghi âm. Con gõ chữ giúp thầy nhé.",true);return}
+ const startedAt=Date.now();let heard=false,lastVoice=startedAt,noiseSum=0,noiseN=0,voiceStreak=0,vadReady=false;
  mr.ondataavailable=e=>{if(e.data&&e.data.size>0)mrChunks.push(e.data)};
  mr.onstop=async()=>{
   const usedMime=mr&&mr.mimeType||mime||"audio/webm";
   const chunks=mrChunks.slice();mrChunks=[];
+  const didHear=heard||!vadReady;
   cloudCleanup();
   if(mrCancel){mrCancel=false;setMicUi(false,"Bấm để nói với thầy","");return}
   const blob=new Blob(chunks,{type:usedMime});
-  if(blob.size<1200){setMicUi(false,"Bấm để nói với thầy","Thầy chưa nghe rõ, con bấm nói lại hoặc gõ nhé.");return}
-  mrBusy=true;setMicUi(false,"Thầy đang nghe lại…","Thầy đang lắng nghe câu con nói…");
-  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),13000);
+  if(!didHear||blob.size<1800){setMicUi(false,"Bấm để nói với thầy","Thầy chưa nghe rõ, con bấm nói to hơn một chút hoặc gõ nhé.");return}
+  mrBusy=true;duck();setMicUi(false,"Thầy đang nghe lại…","Thầy đang lắng nghe câu con nói…");
+  const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),14000);
   try{
    const fd=new FormData();
    fd.append("audio",blob,usedMime.includes("mp4")?"speech.m4a":"speech.webm");
@@ -425,33 +428,37 @@ async function cloudStart(){
    if(!res.ok)throw new Error("STT "+res.status);
    const data=await res.json();
    const t=String(data&&data.text||"").trim().replace(/[.。]+$/,"");
-   mrSttFail=0;mrBusy=false;
+   mrSttFail=0;mrBusy=false;duck();
    if(t&&micCb){setMicUi(false,"Bấm để nói với thầy",t);const cb=micCb;micCb=null;cb(t)}
    else setMicUi(false,"Bấm để nói với thầy","Thầy chưa nghe rõ, con bấm nói lại hoặc gõ nhé.");
   }catch(e){
-   mrSttFail++;mrBusy=false;
+   mrSttFail++;mrBusy=false;duck();
    setMicUi(false,"Bấm để nói với thầy",SR&&!srOff?"Mạng hơi chậm, con bấm nói lại hoặc gõ nhé.":"Mạng hơi chậm, con gõ chữ giúp thầy nhé.");
   }finally{clearTimeout(to)}
  };
- const startedAt=Date.now();let heard=false,lastVoice=startedAt;
  try{
   const a=ac();
   if(a){
    mrVadSrc=a.createMediaStreamSource(mrStream);
    const an=a.createAnalyser();an.fftSize=512;mrVadSrc.connect(an);
    const buf=new Uint8Array(an.fftSize);
+   vadReady=true;
    mrVad=setInterval(()=>{
     if(!mr||mr.state!=="recording")return;
     an.getByteTimeDomainData(buf);
     let sum=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;sum+=v*v}
     const rms=Math.sqrt(sum/buf.length),now=Date.now();
-    if(rms>0.018){heard=true;lastVoice=now}
-    if(heard&&now-lastVoice>1350&&now-startedAt>900)micStop(false);
+    if(now-startedAt<350){noiseSum+=rms;noiseN++;return}
+    const floor=noiseN?noiseSum/noiseN:0.008;
+    const thr=Math.max(0.024,floor*2.3);
+    if(rms>thr){voiceStreak++;if(voiceStreak>=2){heard=true;lastVoice=now}}else{voiceStreak=0}
+    if(heard&&now-lastVoice>1400&&now-startedAt>1100)micStop(false);
     else if(!heard&&now-startedAt>6500)micStop(false);
    },100);
   }
  }catch(e){}
- mr.start(200);
+ duck();
+ mr.start();
  setMicUi(true,"Thầy đang nghe… bấm để dừng","Con nói đi, thầy nghe…");
  mrT=setTimeout(()=>micStop(false),9500);
 }
@@ -761,7 +768,7 @@ let AC=null,bgGain=null,bgSrc=null,bgBuf=null,musicOn=true;const BG_VOL=.26,BG_D
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();bgGain=AC.createGain();bgGain.gain.value=0;bgGain.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state!=="running")AC.resume().catch(()=>{});return AC}
 async function startBg(){const a=ac();if(!a||bgSrc||!musicOn)return;try{if(!bgBuf){const ab=await (await fetch(BG_NHAC)).arrayBuffer();bgBuf=await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no))}if(bgSrc||!musicOn)return;bgSrc=a.createBufferSource();bgSrc.buffer=bgBuf;bgSrc.loop=true;bgSrc.connect(bgGain);bgSrc.start();duck()}catch(e){}}
 function stopBg(){try{bgSrc&&bgSrc.stop()}catch(e){}bgSrc=null}
-function duck(){if(!bgGain)return;const busy=(!AU.paused&&!AU.ended)||(!MU.paused&&!MU.ended);const v=!musicOn?0:busy?BG_DUCK:BG_VOL;bgGain.gain.cancelScheduledValues(AC.currentTime);bgGain.gain.setTargetAtTime(v,AC.currentTime,busy?.08:.6)}
+function duck(){if(!bgGain)return;const recOn=!!mr;const busy=(!AU.paused&&!AU.ended)||(!MU.paused&&!MU.ended);const v=(!musicOn||recOn)?0:busy?BG_DUCK:BG_VOL;bgGain.gain.cancelScheduledValues(AC.currentTime);bgGain.gain.setTargetAtTime(v,AC.currentTime,(recOn||busy)?.05:.6)}
 ["play","playing","pause","ended"].forEach(ev=>{AU.addEventListener(ev,duck);MU.addEventListener(ev,duck)});
 function tach(){const a=ac();if(!a||!musicOn&&!voiceOn)return;try{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.setValueAtTime(1650,t);o.frequency.exponentialRampToValueAtTime(900,t+.05);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.08)}catch(e){}}
 document.addEventListener("pointerdown",e=>{if(e.target.closest("button,.chip"))tach()},true);
