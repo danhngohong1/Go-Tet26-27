@@ -218,7 +218,7 @@ Thứ tự chọn (hàm `write`): AI (nếu chạy trong Claude) → bộ tâm t
 ```
 .
 ├── README.md                 # Giới thiệu nhanh + cách deploy
-├── index.html                # Trang mở đầu, tự chuyển sang thay-do-ai/ (cho GitHub Pages)
+├── index.html                # Trang chọn game: Thầy Đồ AI / Lắc quẻ (cho GitHub Pages)
 ├── render.yaml               # Cấu hình deploy Render (Blueprint)
 ├── docs/
 │   ├── TAI-LIEU-DU-AN.md     # Tài liệu này
@@ -255,10 +255,10 @@ Game là **trang web tĩnh**: chỉ cần đưa thư mục `thay-do-ai/` lên b�
 ### 6.1. GitHub Pages (miễn phí, đang dùng)
 1. Repo → **Settings** → **Pages**.
 2. **Source:** Deploy from a branch → **Branch:** `main`, thư mục `/ (root)` → **Save**.
-3. Sau 1–2 phút, game chạy ở `https://<tài-khoản>.github.io/<repo>/thay-do-ai/`. Trang gốc `https://<tài-khoản>.github.io/<repo>/` tự chuyển sang game.
+3. Sau 1–2 phút, game chạy ở `https://<tài-khoản>.github.io/<repo>/thay-do-ai/`. Trang gốc `https://<tài-khoản>.github.io/<repo>/` là trang chọn game (Thầy Đồ AI cho chữ hoặc [Lắc quẻ đầu năm](TAI-LIEU-LAC-QUE.md)).
 
 ### 6.2. Render
-- **Cách 1 (Blueprint):** New → **Blueprint** → chọn repo; Render đọc `render.yaml` (static site, `rootDir: thay-do-ai`, header cho phép micro và camera).
+- **Cách 1 (Blueprint):** New → **Blueprint** → chọn repo; Render đọc `render.yaml` và tạo 2 static site: `thay-do-ai` (game này) và `lac-que` (game Lắc quẻ), mỗi site có header cho phép micro và camera.
 - **Cách 2:** New → **Static Site** → chọn repo → Root Directory `thay-do-ai`, Build Command để trống, Publish Directory `.`.
 
 ### 6.3. Netlify

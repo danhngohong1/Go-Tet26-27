@@ -1,42 +1,70 @@
-# Go! Tết 26–27 · Thầy Đồ AI cho chữ
+# Go! Tết 26–27 · Mini-game booth FTEL30 × GO!
 
-Mini-game tương tác cho booth Tết **FTEL30 × GO!** của **FPT Telecom** (Xuân Đinh Mùi 2027).
-Khách trò chuyện với ông đồ: thầy hỏi tên, hỏi điều mong cầu, an ủi khi khách buồn, rồi viết tặng một chữ thư pháp trên tấm liễn có logo FPT Telecom. Khách lưu ảnh chữ hoặc chụp ảnh kỷ niệm cùng thầy.
+Bộ mini-game cho booth Tết **FTEL30 × GO!** của **FPT Telecom** (Xuân Đinh Mùi 2027). Repo gồm **2 game chạy song song**, mỗi game là một trang web tĩnh (một file `index.html`), không cần máy chủ:
 
-![Thầy Đồ AI cho chữ](docs/images/man-hinh-cho.jpg)
+| | Thầy Đồ AI cho chữ | Lắc quẻ đầu năm |
+|---|---|---|
+| Ảnh | ![Thầy Đồ AI cho chữ](docs/images/man-hinh-cho.jpg) | ![Lắc quẻ đầu năm](docs/images/lac-que-la-xam.jpg) |
+| Chơi thế nào | Trò chuyện với ông đồ: thầy hỏi tên, hỏi điều mong cầu, an ủi khi khách buồn, rồi viết tặng một chữ thư pháp trên tấm liễn. Lưu ảnh chữ hoặc chụp ảnh kỷ niệm cùng thầy. | Nhập tên và ngày sinh, lắc điện thoại đủ 6 giây, que xăm trượt ra, lá xăm năm Đinh Mùi 2027 hiện lên kèm câu chúc có vần của FPT Telecom. Lưu và chia sẻ ảnh lá xăm. |
+| Thư mục | [`thay-do-ai/`](thay-do-ai/) | [`lac-que/`](lac-que/) |
+| Tài liệu chi tiết | [docs/TAI-LIEU-DU-AN.md](docs/TAI-LIEU-DU-AN.md) | [docs/TAI-LIEU-LAC-QUE.md](docs/TAI-LIEU-LAC-QUE.md) |
+| Thiết bị hợp nhất | Laptop, màn hình cảm ứng, tablet ở booth | Điện thoại của khách (quét QR), tablet |
+| Kích thước | ~4,4 MB | ~330 KB |
 
-- **Tài liệu chi tiết:** [docs/TAI-LIEU-DU-AN.md](docs/TAI-LIEU-DU-AN.md)
-- **Toàn bộ game:** [`thay-do-ai/index.html`](thay-do-ai/index.html), một file duy nhất, không cần máy chủ
+Trang gốc [`index.html`](index.html) là **trang chọn game**, dẫn tới hai game. Game Lắc quẻ có link "Ghé xin chữ Thầy Đồ AI" sang game Thầy Đồ.
 
 ## Điểm chính
+
+**Thầy Đồ AI cho chữ**
 - Ông đồ tranh chân thực: thở, chớp mắt, mấp máy miệng theo giọng, vẫy tay, viết chữ, trao liễn, vuốt râu.
 - 99 câu thoại thu sẵn bằng giọng ông cụ; nghe khách qua micro hoặc bàn phím.
 - Nhận biết khách đang buồn, mệt, lo, xui, chia tay, ốm đau để an ủi và chọn chữ hợp lòng; câu rất nặng có thẻ đường dây hỗ trợ.
 - Liễn mở cuộn, chữ hiện theo nét cọ; nhạc nền đàn tranh, nhạc Tết, tiếng gió, chiêng, nốt đàn (tất cả tự soạn).
 - Ảnh "Lưu ảnh chữ" 1080×1440 và khung ảnh kỷ niệm 1080×1350, ghép ngay trên máy khách.
 
+**Lắc quẻ đầu năm**
+- Lắc điện thoại cộng dồn đủ 6 giây (máy tính: nhấn giữ), có đếm ngược và mốc hồi hộp kèm rung.
+- Ống xăm nghiêng dần, que trồi lên rồi trượt ra rơi nảy; tiếng lắc xăm và tiếng que rơi thu âm thật.
+- 24 quẻ đều tốt, thơ lục bát đúng vần, lời giải 5 mặt, tuổi can chi theo năm âm lịch, số may mắn theo ngày sinh.
+- Mỗi quẻ một câu chúc có vần của FPT Telecom, ví dụ *"Tiền vào như nước, mạng nhà chẳng chậm bước."*
+- Nhạc nền nhẹ ở màn hình đầu, 6 mẫu nhạc khi lá xăm lật ra (`?nhac=A…F`), phát được cả khi iPhone gạt im lặng.
+- Ghi chú rõ nội dung quẻ chỉ mang tính giải trí.
+
 ## Deploy nhanh
-Game là trang tĩnh, chỉ cần host thư mục `thay-do-ai/` qua **HTTPS** (micro và camera yêu cầu https).
+Cả hai game cần chạy qua **HTTPS** (micro, camera và cảm biến chuyển động yêu cầu https).
 
-| Cách | Làm gì |
-|---|---|
-| **GitHub Pages** | Settings → Pages → Branch `main`, thư mục `/ (root)` → Save. Game ở `https://<tài-khoản>.github.io/<repo>/thay-do-ai/` |
-| **Render** | New → Blueprint → chọn repo (đọc `render.yaml`), hoặc Static Site với Root Directory `thay-do-ai`, Publish `.` |
-| **Netlify** | Kéo thả thư mục `thay-do-ai` vào https://app.netlify.com/drop |
-| **Host khác** | Chép `thay-do-ai/index.html` lên máy chủ có HTTPS |
+| Cách | Làm gì | Địa chỉ |
+|---|---|---|
+| **GitHub Pages** | Settings → Pages → Branch `main`, thư mục `/ (root)` → Save | Trang chọn game: `https://<tài-khoản>.github.io/<repo>/`<br>Thầy Đồ: `…/thay-do-ai/`<br>Lắc quẻ: `…/lac-que/` |
+| **Render** | New → Blueprint → chọn repo. `render.yaml` tạo 2 static site: `thay-do-ai` và `lac-que` | Mỗi game một địa chỉ `*.onrender.com` |
+| **Netlify** | Kéo thả thư mục `thay-do-ai` hoặc `lac-que` vào https://app.netlify.com/drop | Mỗi game một địa chỉ `*.netlify.app` |
+| **Host khác** | Chép `thay-do-ai/index.html` hoặc `lac-que/index.html` lên máy chủ có HTTPS | |
 
-Hướng dẫn vận hành ở booth (thiết bị, cho nhạc tự phát, checklist, xử lý sự cố): xem [mục 7 của tài liệu](docs/TAI-LIEU-DU-AN.md#7-vận-hành-ở-booth).
+Vận hành ở booth: xem [mục 7 tài liệu Thầy Đồ](docs/TAI-LIEU-DU-AN.md#7-vận-hành-ở-booth) và [mục 8 tài liệu Lắc quẻ](docs/TAI-LIEU-LAC-QUE.md#8-vận-hành-ở-booth).
 
 ## Cấu trúc
 ```
-README.md                 Giới thiệu + deploy nhanh
-index.html                Trang mở đầu, tự chuyển sang thay-do-ai/
-render.yaml               Cấu hình Render
-docs/                     Tài liệu dự án + ảnh chụp màn hình
-thay-do-ai/index.html     TOÀN BỘ GAME
-thay-do-ai/netlify.toml   Cấu hình Netlify
-thay-do-ai/tools/         Script + ảnh gốc để dựng lại giọng, tranh, liễn, nhạc (không cần khi deploy)
+README.md                  Giới thiệu + deploy nhanh
+index.html                 Trang chọn game (Thầy Đồ AI / Lắc quẻ)
+render.yaml                Cấu hình Render: 2 static site
+docs/
+  TAI-LIEU-DU-AN.md        Tài liệu chi tiết Thầy Đồ AI
+  TAI-LIEU-LAC-QUE.md      Tài liệu chi tiết Lắc quẻ
+  images/                  Ảnh chụp màn hình (lac-que-*.jpg là của Lắc quẻ)
+thay-do-ai/
+  index.html               TOÀN BỘ GAME THẦY ĐỒ
+  netlify.toml             Cấu hình Netlify
+  tools/                   Script + ảnh gốc để dựng lại giọng, tranh, liễn, nhạc
+lac-que/
+  index.html               TOÀN BỘ GAME LẮC QUẺ
+  netlify.toml             Cấu hình Netlify (cho phép cảm biến chuyển động)
+  tools/cat_am_thanh.py    Cắt lại tiếng lắc xăm + tiếng que rơi từ file gốc
 ```
+Thư mục `tools/` không cần khi deploy.
 
 ## Lưu ý bản quyền
-Font thư pháp **Fz Thu Phap Giao Long** cần xin phép hoặc mua bản quyền từ tác giả trước khi dùng cho sự kiện thương mại. Giọng thầy dùng mô hình Piper `vi_VN-vais1000-medium` (dữ liệu VAIS-1000, CC BY 4.0). Chi tiết ở [mục 10 của tài liệu](docs/TAI-LIEU-DU-AN.md#10-bản-quyền-và-lưu-ý-pháp-lý).
+- Font thư pháp **Fz Thu Phap Giao Long** (dùng ở cả hai game) cần xin phép hoặc mua bản quyền từ tác giả trước khi dùng cho sự kiện thương mại.
+- Giọng thầy đồ dùng mô hình Piper `vi_VN-vais1000-medium` (dữ liệu VAIS-1000, CC BY 4.0).
+- Tiếng lắc xăm và que rơi của game Lắc quẻ cắt từ file của **Vietnam Sound Library** (vietnamsoundlibrary.com), có ghi nguồn ở chân trang game.
+
+Chi tiết ở [mục 10 tài liệu Thầy Đồ](docs/TAI-LIEU-DU-AN.md#10-bản-quyền-và-lưu-ý-pháp-lý) và [mục 10 tài liệu Lắc quẻ](docs/TAI-LIEU-LAC-QUE.md#10-bản-quyền-và-lưu-ý).
