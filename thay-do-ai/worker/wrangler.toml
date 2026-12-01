@@ -1,0 +1,11 @@
+name = "thay-do-ai-api"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+
+[vars]
+# Để trống hoặc "*" để cho phép mọi domain; hoặc điền danh sách cách nhau bằng dấu phẩy:
+# ALLOWED_ORIGINS = "https://thuytrancv28-bit.github.io,https://thay-do-ai.onrender.com"
+ALLOWED_ORIGINS = "*"
+GROQ_STT_MODEL = "whisper-large-v3-turbo"
+GEMINI_MODEL = "gemini-3.8-flash"
+GROQ_LLM_MODEL = "llama-3.3-70b-versatile"
