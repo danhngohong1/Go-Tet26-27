@@ -51,6 +51,8 @@ h2{font-size:clamp(30px,8.5vw,40px)}
 #s-dau .sub{text-align:center;font-size:15px;text-shadow:0 1px 10px #000}
 .dem{margin:14px auto 0;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#00000066;border:1px solid var(--line);font-size:14px}
 .dem b{color:var(--gold2);font-size:16px}
+.dem .ngan{display:inline-block;width:4px;height:4px;border-radius:50%;background:#f2c14e99;vertical-align:middle;margin:0 4px}
+.kieu small{display:block;font-size:11.5px;color:#d9bd8f;line-height:1.2}
 .dot{width:8px;height:8px;border-radius:50%;background:#ffb347;box-shadow:0 0 10px #ffb347;animation:nh 1.6s infinite}
 @keyframes nh{50%{opacity:.35}}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;margin-top:18px;border:0;border-radius:16px;
@@ -144,7 +146,7 @@ textarea.in{resize:none;height:92px;font-size:18px;line-height:1.4}
  <div class="box">
   <h1 id="t-dau">Thả đèn ước nguyện</h1>
   <p class="sub">Xuân Đinh Mùi 2027 · Gửi một điều ước, thắp một ngọn đèn</p>
-  <div class="dem" id="dem" hidden><span class="dot"></span><span><b id="dem-so">0</b> ngọn đèn đã được thả</span></div>
+  <div class="dem" id="dem" hidden><span class="dot"></span><span><b id="dem-troi">0</b> đèn trời <i class="ngan"></i> <b id="dem-hoa">0</b> hoa đăng đã được thả</span></div>
   <button class="btn" id="b-bat-dau">Thả đèn của tôi</button>
   <p class="note">Thả đèn xong, đưa thiệp cho nhân viên booth để nhận lộc đầu xuân</p>
  </div>
@@ -305,7 +307,7 @@ async function layJson(url, opt, ms) {
 }
 function vaoDemo() {
   S.che = 'demo'; $('#demo').hidden = false;
-  const ds = demoDs(); ds.forEach((d) => SCENE.them(d, false)); datTong(ds.length); S.maxId = ds.length;
+  const ds = demoDs(); ds.forEach((d) => SCENE.them(d, false)); datTong(ds.length, demKieuDs(ds)); S.maxId = ds.length;
 }
 async function taiDen(lanDau) {
   if (S.che === 'demo') return;
@@ -314,17 +316,24 @@ async function taiDen(lanDau) {
     const j = await layJson(API + '?limit=' + CONFIG.toiDaDen + (lanDau ? '' : '&sau=' + S.maxId), {}, lanDau ? 9000 : 8000);
     if (!j.ok) throw new Error('loi');
     if (S.che !== 'server') { S.che = 'server'; $('#demo').hidden = true; guiDenCho(); }
-    datTong(j.tong);
+    datTong(j.tong, j.theoKieu);
     const moi = j.den.filter((d) => d.id > S.maxId).reverse();
     for (const d of moi) { S.maxId = Math.max(S.maxId, d.id); if (!SCENE.coDen(d.id)) SCENE.them(d, !lanDau); }
   } catch (e) {
     if (e.tinh && S.che === 'cho') vaoDemo(); // trang tĩnh không có máy chủ → chế độ demo
   }
 }
-function datTong(n) {
+// Bộ đếm ở màn hình đầu + số người đã chọn từng kiểu đèn (k = { 'den-troi', 'den-do', 'hoa-dang' })
+function datTong(n, k) {
   if (n == null) return; S.tong = n;
-  $('#dem').hidden = false; $('#dem-so').textContent = fmt(n);
+  if (!k) return;
+  S.demKieu = k;
+  $('#dem-troi').textContent = fmt((k['den-troi'] || 0) + (k['den-do'] || 0));
+  $('#dem-hoa').textContent = fmt(k['hoa-dang'] || 0);
+  $('#dem').hidden = false;
+  document.querySelectorAll('#kieu small[data-k]').forEach((el) => { el.textContent = fmt(k[el.dataset.k] || 0) + ' người đã thả'; });
 }
+function demKieuDs(ds) { const k = { 'den-troi': 0, 'den-do': 0, 'hoa-dang': 0 }; for (const d of ds) if (d.kieu in k) k[d.kieu]++; return k; }
 async function guiDen(b) {
   if (S.che === 'demo') {
     const mine = store('thaDenDemo') || [];
@@ -332,7 +341,7 @@ async function guiDen(b) {
     const daco = mine.some((m) => m.sdt === b.sdt);
     mine.push({ id: so, ten: KiemDuyet.tenNgan(b.ten), uoc: b.uoc, kieu: b.kieu, sdt: b.sdt });
     store('thaDenDemo', mine);
-    return { ok: true, so, nhanLoc: !daco, tong: so };
+    return { ok: true, so, nhanLoc: !daco, tong: so, theoKieu: demKieuDs(demoDs()) };
   }
   const j = await layJson(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }, 25000);
   return j;
@@ -930,7 +939,9 @@ function veNutKieu() {
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', S.kieu === k.id);
     const cvs = document.createElement('canvas'); cvs.width = 128; cvs.height = 144; const c = cvs.getContext('2d');
     c.scale(2, 2); c.translate(32, k.id === 'hoa-dang' ? 46 : 36); veDen(c, k.id, 34, .9, .5);
-    b.append(cvs, k.ten);
+    const sm = document.createElement('small'); sm.dataset.k = k.id;
+    if (S.demKieu) sm.textContent = fmt(S.demKieu[k.id] || 0) + ' người đã thả';
+    b.append(cvs, k.ten, sm);
     b.addEventListener('click', () => { S.kieu = k.id; wrap.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
     wrap.appendChild(b);
   });
@@ -1010,7 +1021,7 @@ SCENE.veSprite = function (p, t, a) { if (p.e.an) return; _veSprite(p, t, a); };
 function ganSo(den, kq) {
   const trung = SCENE.den.find((d) => d.id === kq.so && d !== den); // đèn này có thể đã về qua lượt tải định kỳ
   if (trung) SCENE.den.splice(SCENE.den.indexOf(trung), 1);
-  den.id = kq.so; SCENE.ids.add(kq.so); if (S.che === 'server') S.maxId = Math.max(S.maxId, kq.so); datTong(kq.tong);
+  den.id = kq.so; SCENE.ids.add(kq.so); if (S.che === 'server') S.maxId = Math.max(S.maxId, kq.so); datTong(kq.tong, kq.theoKieu);
 }
 async function xongBay(den, gui, body) {
   let kq = await Promise.race([gui, new Promise((r) => setTimeout(() => r(null), 6000))]);

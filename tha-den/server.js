@@ -38,17 +38,33 @@ function taoBoNho() {
       return ds.filter((x) => !x.an && x.id > sauId).slice(-limit).reverse();
     },
     async dem() { return ds.filter((x) => !x.an).length; },
+    async demKieu() {
+      const r = { 'den-troi': 0, 'den-do': 0, 'hoa-dang': 0 };
+      for (const x of ds) if (!x.an && x.kieu in r) r[x.kieu]++;
+      return r;
+    },
     async tatCa() { return ds.slice().reverse(); },
     async an(idDen, an) { const x = ds.find((d) => d.id === idDen); if (x) x.an = an; return !!x; },
     async thongKe() {
       const booth = {};
       for (const x of ds) booth[x.booth || '(không rõ)'] = (booth[x.booth || '(không rõ)'] || 0) + 1;
+      const kieu = {}, ngay = {}, gio = Array(24).fill(0), homNay = ngayVN(new Date());
+      let tNay = 0, lNay = 0;
+      for (const x of ds) {
+        kieu[x.kieu] = (kieu[x.kieu] || 0) + 1;
+        const d = ngayVN(x.tao_luc); ngay[d] = (ngay[d] || 0) + 1;
+        if (d === homNay) { tNay++; if (x.nhan_loc) lNay++; gio[gioVNSo(x.tao_luc)]++; }
+      }
       return {
         tong: ds.length,
         khach: new Set(ds.map((x) => x.sdt)).size,
         loc: ds.filter((x) => x.nhan_loc).length,
         an: ds.filter((x) => x.an).length,
-        theoBooth: Object.entries(booth).map(([b, n]) => ({ booth: b, n })).sort((a, b) => b.n - a.n)
+        homNay: tNay, locHomNay: lNay,
+        theoBooth: Object.entries(booth).map(([b, n]) => ({ booth: b, n })).sort((a, b) => b.n - a.n),
+        theoKieu: Object.entries(kieu).map(([k, n]) => ({ kieu: k, n })),
+        theoNgay: Object.entries(ngay).map(([d, n]) => ({ ngay: d, n })).sort((a, b) => a.ngay < b.ngay ? -1 : 1).slice(-30),
+        theoGio: gio
       };
     }
   };
@@ -100,13 +116,27 @@ async function taoPostgres(url) {
       return rows;
     },
     async dem() { const { rows: [{ n }] } = await pool.query('select count(*)::int n from den where not an'); return n; },
+    async demKieu() {
+      const { rows } = await pool.query('select kieu, count(*)::int n from den where not an group by 1');
+      const r = { 'den-troi': 0, 'den-do': 0, 'hoa-dang': 0 };
+      for (const x of rows) if (x.kieu in r) r[x.kieu] = x.n;
+      return r;
+    },
     async tatCa() { const { rows } = await pool.query('select * from den order by id desc'); return rows; },
     async an(idDen, an) { const r = await pool.query('update den set an=$2 where id=$1', [idDen, an]); return r.rowCount > 0; },
     async thongKe() {
       const { rows: [t] } = await pool.query(
         'select count(*)::int tong, count(distinct sdt)::int khach, count(*) filter (where nhan_loc)::int loc, count(*) filter (where an)::int an from den');
       const { rows: b } = await pool.query("select coalesce(nullif(booth,''),'(không rõ)') booth, count(*)::int n from den group by 1 order by 2 desc");
-      return { ...t, theoBooth: b };
+      const VN = "(tao_luc at time zone 'Asia/Ho_Chi_Minh')", NAY = "(now() at time zone 'Asia/Ho_Chi_Minh')::date";
+      const [{ rows: k }, { rows: d }, { rows: g }, { rows: [h] }] = await Promise.all([
+        pool.query('select kieu, count(*)::int n from den group by 1'),
+        pool.query(`select to_char(${VN},'YYYY-MM-DD') ngay, count(*)::int n from den where tao_luc > now() - interval '30 days' group by 1 order by 1`),
+        pool.query(`select extract(hour from ${VN})::int h, count(*)::int n from den where ${VN}::date = ${NAY} group by 1`),
+        pool.query(`select count(*)::int "homNay", count(*) filter (where nhan_loc)::int "locHomNay" from den where ${VN}::date = ${NAY}`)
+      ]);
+      const gio = Array(24).fill(0); for (const r of g) gio[r.h] = r.n;
+      return { ...t, ...h, theoBooth: b, theoKieu: k, theoNgay: d, theoGio: gio };
     }
   };
 }
@@ -157,6 +187,8 @@ function gioVN(d) { // "01/12/2026 15:26:03" theo giờ Việt Nam
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(d))) p[x.type] = x.value;
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}:${p.second}`;
 }
+function ngayVN(d) { return new Date(new Date(d).getTime() + 7 * 3600e3).toISOString().slice(0, 10); } // VN không đổi giờ mùa hè
+function gioVNSo(d) { return new Date(new Date(d).getTime() + 7 * 3600e3).getUTCHours(); }
 function oCsv(v) {
   let s = String(v == null ? '' : v);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // chống chèn công thức Excel
@@ -180,8 +212,8 @@ async function xuLy(req, res) {
   if (p === '/api/den' && req.method === 'GET') {
     const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit'), 10) || 40, 1), 80);
     const sau = Math.max(parseInt(url.searchParams.get('sau'), 10) || 0, 0);
-    const [rows, tong] = await Promise.all([db.ganDay(limit, sau), db.dem()]);
-    return guiJson(res, 200, { ok: true, tong, den: rows.map(congKhai) });
+    const [rows, tong, theoKieu] = await Promise.all([db.ganDay(limit, sau), db.dem(), db.demKieu()]);
+    return guiJson(res, 200, { ok: true, tong, theoKieu, den: rows.map(congKhai) });
   }
 
   if (p === '/api/den' && req.method === 'POST') {
@@ -202,8 +234,8 @@ async function xuLy(req, res) {
       return guiJson(res, 400, { ok: false, loi: 'kiem-duyet', thongBao: 'Điều ước chưa phù hợp để thả lên bầu trời chung. Bạn viết lại giúp nhé.' });
     }
     const row = await db.them({ ten, sdt, uoc, kieu, booth, ip, ua: String(req.headers['user-agent'] || '').slice(0, 200) });
-    const tong = await db.dem();
-    return guiJson(res, 200, { ok: true, id: row.id, so: row.id, lanThu: row.lan_thu, nhanLoc: row.nhan_loc, tong, den: congKhai(row) });
+    const [tong, theoKieu] = await Promise.all([db.dem(), db.demKieu()]);
+    return guiJson(res, 200, { ok: true, id: row.id, so: row.id, lanThu: row.lan_thu, nhanLoc: row.nhan_loc, tong, theoKieu, den: congKhai(row) });
   }
 
   if (p.startsWith('/api/admin/')) {

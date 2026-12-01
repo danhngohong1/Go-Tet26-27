@@ -86,6 +86,7 @@ flowchart TD
 - Nút bật/tắt âm thanh ở góc phải, nhớ lựa chọn trên máy. Phát được cả khi iPhone gạt im lặng (cùng cách với game Lắc quẻ).
 
 **Bầu trời chung**
+- Màn hình đầu hiện ngay bộ đếm **"972 đèn trời · 312 hoa đăng đã được thả"**; ở bước chọn đèn, mỗi kiểu đèn ghi "… người đã thả". Số tự tăng khi có người thả.
 - Tải 46 đèn mới nhất khi mở, cứ 12 giây tải thêm đèn mới của người khác.
 - Chạm vào đèn bất kỳ để đọc tên gọi và điều ước.
 - Trên trời chỉ hiện **tên gọi ngắn** (Trần Thị Thùy → "Thùy", Nguyễn Ngọc Anh → "Ngọc Anh"). **Không bao giờ hiện số điện thoại.**
@@ -195,16 +196,17 @@ https://tha-den-xxxx.onrender.com/?booth=GO! Gò Vấp
 
 ---
 
-## 8. Trang quản trị
+## 8. Trang quản trị (dashboard)
 
-`https://tha-den-xxxx.onrender.com/admin` (mật khẩu = `ADMIN_PASSWORD`).
+`https://tha-den-xxxx.onrender.com/admin` (mật khẩu = `ADMIN_PASSWORD`). Xem thử giao diện với dữ liệu mẫu, không cần mật khẩu: `…/admin.html?demo=1`.
 
 ![](images/tha-den-quan-tri.jpg)
 
-- 4 con số: tổng đèn đã thả, số khách (SĐT khác nhau), lượt nhận lộc, số điều ước đã ẩn; thống kê theo booth.
+- 4 con số chính: đèn đã thả (+ hôm nay), khách (SĐT khác nhau, trung bình mấy đèn mỗi khách), lộc đã trao (+ hôm nay), điều ước đã ẩn.
+- Biểu đồ: lượt thả theo giờ hôm nay (để xếp nhân viên vào giờ đông), lượt thả theo ngày (30 ngày), tỉ lệ đèn trời / đèn trời đỏ / hoa đăng, so sánh các booth. Rê chuột vào cột để xem số chính xác.
 - Tìm theo tên, SĐT hoặc điều ước; lọc Đang hiện / Đã ẩn; nút **Ẩn / Hiện lại**.
 - **Tải file Excel (CSV)**: mở thẳng bằng Excel, giữ đúng tiếng Việt và số 0 đầu của SĐT. Cột: STT, Thời gian (giờ VN), Họ tên, Số điện thoại, Điều ước, Kiểu đèn, Booth, Lần thả, Nhận lộc, Trạng thái.
-- Tự làm mới mỗi 30 giây. Mật khẩu chỉ lưu trong tab đang mở, đóng tab là phải đăng nhập lại.
+- Dashboard tự làm mới mỗi 30 giây, nên có thể để mở trên laptop ở booth hoặc văn phòng. Mật khẩu chỉ lưu trong tab đang mở, đóng tab là phải đăng nhập lại.
 
 ---
 
