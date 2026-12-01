@@ -9,7 +9,7 @@ Bộ mini-game cho booth Tết **FTEL30 × GO!** của **FPT Telecom** (Xuân Đ
 | Thư mục | [`thay-do-ai/`](thay-do-ai/) | [`lac-que/`](lac-que/) |
 | Tài liệu chi tiết | [docs/TAI-LIEU-DU-AN.md](docs/TAI-LIEU-DU-AN.md) | [docs/TAI-LIEU-LAC-QUE.md](docs/TAI-LIEU-LAC-QUE.md) |
 | Thiết bị hợp nhất | Laptop, màn hình cảm ứng, tablet ở booth | Điện thoại của khách (quét QR), tablet |
-| Kích thước | ~4,4 MB | ~330 KB |
+| Kích thước | ~4,4 MB | ~330 KB + nhạc nền 2,8 MB |
 
 Trang gốc [`index.html`](index.html) là **trang chọn game**, dẫn tới hai game. Game Lắc quẻ có link "Ghé xin chữ Thầy Đồ AI" sang game Thầy Đồ.
 
@@ -27,7 +27,7 @@ Trang gốc [`index.html`](index.html) là **trang chọn game**, dẫn tới ha
 - Ống xăm nghiêng dần, que trồi lên rồi trượt ra rơi nảy; tiếng lắc xăm và tiếng que rơi thu âm thật.
 - 24 quẻ đều tốt, thơ lục bát đúng vần, lời giải 5 mặt, tuổi can chi theo năm âm lịch, số may mắn theo ngày sinh.
 - Mỗi quẻ một câu chúc có vần của FPT Telecom, ví dụ *"Tiền vào như nước, mạng nhà chẳng chậm bước."*
-- Nhạc nền nhẹ ở màn hình đầu, 6 mẫu nhạc khi lá xăm lật ra (`?nhac=A…F`), phát được cả khi iPhone gạt im lặng.
+- Nhạc nền Tết ở màn hình đầu, 6 mẫu nhạc khi lá xăm lật ra (`?nhac=A…F`), phát được cả khi iPhone gạt im lặng.
 - Ghi chú rõ nội dung quẻ chỉ mang tính giải trí.
 
 ## Deploy nhanh
@@ -57,6 +57,7 @@ thay-do-ai/
   tools/                   Script + ảnh gốc để dựng lại giọng, tranh, liễn, nhạc
 lac-que/
   index.html               TOÀN BỘ GAME LẮC QUẺ
+  nhac-nen.mp3             Nhạc nền màn hình đầu
   netlify.toml             Cấu hình Netlify (cho phép cảm biến chuyển động)
   tools/cat_am_thanh.py    Cắt lại tiếng lắc xăm + tiếng que rơi từ file gốc
 ```
@@ -65,6 +66,6 @@ Thư mục `tools/` không cần khi deploy.
 ## Lưu ý bản quyền
 - Font thư pháp **Fz Thu Phap Giao Long** (dùng ở cả hai game) cần xin phép hoặc mua bản quyền từ tác giả trước khi dùng cho sự kiện thương mại.
 - Giọng thầy đồ dùng mô hình Piper `vi_VN-vais1000-medium` (dữ liệu VAIS-1000, CC BY 4.0).
-- Tiếng lắc xăm và que rơi của game Lắc quẻ cắt từ file của **Vietnam Sound Library** (vietnamsoundlibrary.com), có ghi nguồn ở chân trang game.
+- Tiếng lắc xăm và que rơi của game Lắc quẻ cắt từ file của **Vietnam Sound Library** (vietnamsoundlibrary.com); nhạc nền màn hình đầu là bài của **AudioBay**. Cả hai có ghi nguồn ở chân trang game.
 
 Chi tiết ở [mục 10 tài liệu Thầy Đồ](docs/TAI-LIEU-DU-AN.md#10-bản-quyền-và-lưu-ý-pháp-lý) và [mục 10 tài liệu Lắc quẻ](docs/TAI-LIEU-LAC-QUE.md#10-bản-quyền-và-lưu-ý).

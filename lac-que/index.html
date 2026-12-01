@@ -143,7 +143,7 @@ form{width:100%;display:flex;flex-direction:column;gap:12px}
    <a class="link" href="../thay-do-ai/">Ghé xin chữ Thầy Đồ AI →</a>
   </section>
  </main>
- <footer class="foot">Mỗi người một quẻ, vui vẻ cả năm · FPT Telecom · FTEL30 × GO!<br><span style="opacity:.7">Âm thanh: Vietnam Sound Library</span></footer>
+ <footer class="foot">Mỗi người một quẻ, vui vẻ cả năm · FPT Telecom · FTEL30 × GO!<br><span style="opacity:.7">Âm thanh: Vietnam Sound Library · Nhạc nền: AudioBay</span></footer>
 </div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-label="Ảnh lá xăm">
@@ -261,19 +261,19 @@ const REVEAL={
  E(){let t=actx.currentTime+.1;const ph=[[P[4],.5],[P[5],.4,1],[P[4],.6,1],[P[2],.8],[P[3],.5,1],[P[2],.4],[P[0],1.2,1],[P[2],.5],[P[3],.5],[P[4],.6,1],[P[5],.4,1],[P[4],1.4,1]];let end=bau(ph,t);pluck(P[0]/2,t,.2,3);const loop=()=>{if(!mBus)return;if(actx.currentTime>end-1)end=bau(ph,end+.4);mT=setTimeout(loop,300)};loop()},
  F(){}
 };
-/* nhạc nền màn hình đầu: đàn tranh chậm + sáo ngân, nhỏ nhẹ */
-let lBus=null,lT=null;
+/* nhạc nền màn hình đầu: file nhac-nen.mp3 (lặp lại), nhỏ nhẹ, mờ dần khi vào lắc */
+let lBus=null,lEl=null,lSrc=null,lOn=false;
 function lobbyStart(){
- if(lBus||!actx||!musicOn||$("vStart").hidden)return;actx.resume();
- const saved=mBus;lBus=actx.createGain();lBus.gain.value=.0001;lBus.connect(actx.destination);lBus.gain.setTargetAtTime(.32,actx.currentTime,.8);
- const bus=lBus,pl=(f,t,p,d)=>{const sv=mBus;mBus=bus;pluck(f,t,p,d);mBus=sv};
- const mel=[2,3,4,3,2,0,1,2,4,5,4,2,3,2,1,0],dt=.62;let i=0,t=actx.currentTime+.1;
- const sch=()=>{if(lBus!==bus)return;while(t<actx.currentTime+.8){const n=mel[i%mel.length];pl(P[n],t,.22,2.2);if(i%4===0)pl(P[n]/2,t,.18,2.8);
-   if(i%8===3){const f=P[(n+2)%8]*2,o=actx.createOscillator(),g=actx.createGain(),lf=actx.createOscillator(),lg=actx.createGain();o.type="triangle";o.frequency.value=f;lf.frequency.value=5;lg.gain.value=f*.01;lf.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+.2);g.gain.exponentialRampToValueAtTime(.0001,t+1.6);o.connect(g);g.connect(bus);o.start(t);lf.start(t);o.stop(t+1.7);lf.stop(t+1.7)}
-   i++;t+=dt*(i%8===0?2:1)}lT=setTimeout(sch,200)};sch();
+ if(lOn||!actx||!musicOn||$("vStart").hidden)return;actx.resume();
+ if(!lEl){lEl=new Audio("nhac-nen.mp3");lEl.loop=true;lEl.preload="auto";lEl.playsInline=true;
+  try{lSrc=actx.createMediaElementSource(lEl);lBus=actx.createGain();lBus.gain.value=.0001;lSrc.connect(lBus);lBus.connect(actx.destination)}catch(e){lBus=null}}
+ lOn=true;const p=lEl.play();if(p&&p.catch)p.catch(()=>{lOn=false;$("lobbyBtn").hidden=false});
+ if(lBus){lBus.gain.cancelScheduledValues(actx.currentTime);lBus.gain.setTargetAtTime(.6,actx.currentTime,.6)}else lEl.volume=.6;
  $("lobbyBtn").hidden=true;
 }
-function lobbyStop(){clearTimeout(lT);if(lBus){const b=lBus;try{b.gain.setTargetAtTime(0,actx.currentTime,.3)}catch(e){}setTimeout(()=>{try{b.disconnect()}catch(e){}},1500);lBus=null}}
+function lobbyStop(){if(!lOn)return;lOn=false;const el=lEl;
+ if(lBus){lBus.gain.cancelScheduledValues(actx.currentTime);lBus.gain.setTargetAtTime(.0001,actx.currentTime,.3)}
+ setTimeout(()=>{if(!lOn&&el)el.pause()},1200)}
 const NHAC=((new URLSearchParams(location.search).get("nhac")||"A").toUpperCase().match(/^[A-F]$/)||["A"])[0];
 function musicStart(){
  musicStop();if(!actx||!musicOn||NHAC==="F")return;actx.resume();mBus=actx.createGain();mBus.gain.value=.55;mBus.connect(actx.destination);

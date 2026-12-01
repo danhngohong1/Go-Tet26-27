@@ -38,7 +38,7 @@ Khách nhập tên và ngày sinh, lắc điện thoại đủ 6 giây, một qu
 | Đơn vị | FPT Telecom (Trade Marketing / FCM) |
 | Thông điệp | "Mỗi người một quẻ, vui vẻ cả năm" |
 | Thiết bị chính | Điện thoại của khách (quét QR) hoặc tablet ở booth. Máy tính dùng được bằng cách nhấn giữ. |
-| Hình thức | Trang web tĩnh, **một file `lac-que/index.html` (~330 KB)**, không cần máy chủ, không cần AI |
+| Hình thức | Trang web tĩnh: `lac-que/index.html` (~330 KB) + nhạc nền `nhac-nen.mp3` (~2,8 MB), không cần máy chủ, không cần AI |
 | Bản chạy công khai | GitHub Pages: `https://<tài-khoản>.github.io/<repo>/lac-que/` |
 
 ---
@@ -61,7 +61,7 @@ flowchart TD
     J --> A
 ```
 
-1. **Màn hình đầu.** Tiêu đề "Lắc quẻ" viết bằng font Giao Long, ống xăm đỏ viền vàng, hoa mai rơi. Nhạc nền đàn tranh nhẹ bắt đầu khi khách chạm vào màn hình lần đầu (trình duyệt không cho tự phát âm thanh). Có nút nhỏ **Bật nhạc**.
+1. **Màn hình đầu.** Tiêu đề "Lắc quẻ" viết bằng font Giao Long, ống xăm đỏ viền vàng, hoa mai rơi. Nhạc nền Tết (file `nhac-nen.mp3`, lặp lại) bắt đầu khi khách chạm vào màn hình lần đầu (trình duyệt không cho tự phát âm thanh). Có nút nhỏ **Bật nhạc**.
 2. **Nhập thông tin.** Tên và **ngày tháng năm sinh dương lịch** (3 ô chọn Ngày / Tháng / Năm). Thiếu thông tin hoặc ngày không có thật (ví dụ 31/2) thì game nhắc chọn lại.
 3. **Bắt đầu lắc quẻ.** Trên iPhone và iPad, máy hỏi quyền dùng cảm biến chuyển động, khách bấm **Cho phép**. Màn hình gọi theo tuổi: *"Minh Anh (tuổi Kỷ Mão) ơi, nghĩ về điều bạn mong cho năm 2027, rồi lắc liên tục 6 giây nhé!"*.
 4. **Lắc 6 giây.**
@@ -124,7 +124,7 @@ Từ trên xuống:
 
 | Lúc | Âm thanh | Nguồn |
 |---|---|---|
-| Màn hình đầu | Nhạc nền đàn tranh chậm, sáo ngân, âm lượng nhỏ (`lobbyStart`) | Tự soạn, tạo bằng Web Audio |
+| Màn hình đầu | Nhạc nền Tết, lặp lại, mờ dần khi bấm Bắt đầu lắc quẻ và phát tiếp khi bấm Người tiếp theo (`lobbyStart`, file `lac-que/nhac-nen.mp3`, ~2,8 MB, 3 phút 17 giây) | *Nhạc Nền Tạo Không Khí Tết Cho Video* – AudioBay |
 | Đang lắc | Tiếng lắc xăm thật, lặp liền mạch, to khi lắc, nhỏ dần khi dừng (`loopLevel`) | Vietnam Sound Library, giây 0,95–4,07 |
 | Que rơi | Tiếng "cạch" ngân (`playDrop`) | Vietnam Sound Library, giây 18,68–19,85 |
 | Lá xăm lật ra | Đoạn mở màn rồi nhạc nhẹ chạy suốt lúc đọc quẻ (`musicStart`) | Tự soạn, tạo bằng Web Audio |
@@ -225,7 +225,8 @@ docs/
 ├── TAI-LIEU-LAC-QUE.md       # Tài liệu này
 └── images/lac-que-*.jpg      # Ảnh chụp màn hình Lắc quẻ
 lac-que/
-├── index.html                # TOÀN BỘ GAME (một file, deploy là chạy)
+├── index.html                # TOÀN BỘ GAME
+├── nhac-nen.mp3              # Nhạc nền màn hình đầu (deploy cùng index.html)
 ├── netlify.toml              # Cấu hình Netlify (header micro, camera, cảm biến)
 └── tools/
     └── cat_am_thanh.py       # Cắt lại tiếng lắc + tiếng que rơi từ file gốc và gắn vào index.html
@@ -235,14 +236,14 @@ thay-do-ai/                   # Game Thầy Đồ AI (xem TAI-LIEU-DU-AN.md)
 ---
 
 ## 7. Deploy
-Chỉ cần host thư mục `lac-que/` qua **HTTPS** (cảm biến chuyển động yêu cầu https).
+Host cả thư mục `lac-que/` (gồm `index.html` và `nhac-nen.mp3`) qua **HTTPS** (cảm biến chuyển động yêu cầu https).
 
 | Cách | Làm gì |
 |---|---|
 | **GitHub Pages** | Settings → Pages → Branch `main`, thư mục `/ (root)` → Save. Game ở `https://<tài-khoản>.github.io/<repo>/lac-que/`, trang chọn game ở gốc. |
 | **Render** | New → Blueprint → chọn repo. `render.yaml` tạo static site `lac-que` (Root Directory `lac-que`, Publish `.`). |
 | **Netlify** | Kéo thả thư mục `lac-que` vào https://app.netlify.com/drop. |
-| **Host khác** | Chép `lac-que/index.html` lên máy chủ có HTTPS; nên đặt header `Permissions-Policy: accelerometer=(self), gyroscope=(self)`. |
+| **Host khác** | Chép `lac-que/index.html` và `lac-que/nhac-nen.mp3` lên máy chủ có HTTPS; nên đặt header `Permissions-Policy: accelerometer=(self), gyroscope=(self)`. |
 
 Sau khi cập nhật, trình duyệt có thể giữ bản cũ tới khoảng 10 phút. Thêm `?v=` bất kỳ vào link, hoặc kéo xuống tải lại (máy tính: Ctrl + Shift + R).
 
@@ -284,6 +285,7 @@ Mọi nội dung nằm trong `lac-que/index.html`, sửa trực tiếp:
 | Thời gian phải lắc | Hằng `NEED` (mili giây, hiện là 6000) |
 | Độ nhạy cảm biến | Số `4` trong `if(d>4)active()` (nhỏ hơn thì nhạy hơn) |
 | Nhạc lá xăm mặc định | Chữ `"A"` trong hằng `NHAC` |
+| Nhạc nền màn hình đầu | Thay file `lac-que/nhac-nen.mp3` (giữ tên; nên nén MP3 96 kbps cho nhẹ) |
 | Tiếng lắc, tiếng que rơi | Chạy `python3 lac-que/tools/cat_am_thanh.py <file-gốc.mp3>` (xem hướng dẫn trong file) |
 
 ---
@@ -291,14 +293,15 @@ Mọi nội dung nằm trong `lac-que/index.html`, sửa trực tiếp:
 ## 10. Bản quyền và lưu ý
 - **Âm thanh lắc xăm và que rơi:** cắt từ *"Âm thanh gieo quẻ xin xăm – The sounds of fortune-stick divination ritual"* của **Vietnam Sound Library** (vietnamsoundlibrary.com). Chân trang game ghi nguồn *"Âm thanh: Vietnam Sound Library"*. Cần lưu lại điều khoản sử dụng của Vietnam Sound Library để đối chiếu khi dùng thương mại. File gốc không nằm trong repo.
 - **Font Fz Thu Phap Giao Long:** tác giả Thái Hiếu (Fontzin.com). Cần xin phép hoặc mua bản quyền trước khi dùng cho sự kiện thương mại (xem thêm [mục 10 tài liệu Thầy Đồ](TAI-LIEU-DU-AN.md#10-bản-quyền-và-lưu-ý-pháp-lý)). Repo chỉ chứa bản rút gọn nhúng trong game.
-- **Nhạc nền và nhạc lá xăm:** tự soạn, tạo bằng Web Audio ngay trên trình duyệt.
+- **Nhạc nền màn hình đầu:** *Nhạc Nền Tạo Không Khí Tết Cho Video* của **AudioBay** (file Thùy cung cấp, tải từ NhacCuaTui). Chân trang ghi *"Nhạc nền: AudioBay"*. Cần xác nhận điều khoản dùng của AudioBay trước khi dùng cho sự kiện thương mại; muốn đổi bài, thay file `lac-que/nhac-nen.mp3` (giữ nguyên tên).
+- **Nhạc lá xăm:** tự soạn, tạo bằng Web Audio ngay trên trình duyệt.
 - **Nội dung quẻ:** tự viết, toàn ý tốt, có ghi chú *"chỉ mang tính giải trí, không mang ý nghĩa tâm linh hay dự đoán"*. Câu chúc FPT chỉ so sánh vui, không hứa chất lượng dịch vụ và không nhắc nhà mạng khác.
 - **Dữ liệu khách:** tên và ngày sinh không lưu, không gửi đi; ảnh chỉ tạo trên máy khách.
 
 ---
 
 ## 11. Hạn chế đã biết và hướng phát triển
-- Nhạc lá xăm và nhạc nền tạo bằng máy nên còn đơn giản; có thể thay bằng file nhạc Tết không lời miễn phí bản quyền.
+- Nhạc lá xăm tạo bằng máy nên còn đơn giản; có thể thay bằng file nhạc Tết không lời miễn phí bản quyền.
 - Chưa có logo FPT Telecom chính thức, mới dùng chữ và vạch 3 màu. Có file logo (PNG nền trong hoặc SVG) thì thay vào đầu trang và ảnh lưu.
 - Lắc trên máy tính dùng nhấn giữ thay thế.
 - Hướng phát triển: phong bao lì xì kèm thu số điện thoại để tặng voucher, mã QR "kích hoạt lộc" mang tới quầy, màn hình lớn đếm số quẻ theo thời gian thực, quẻ đặc biệt hiếm gặp.
@@ -316,3 +319,4 @@ Mọi nội dung nằm trong `lac-que/index.html`, sửa trực tiếp:
 | 01/12/2026 | Tiếng lắc xăm và que rơi thu âm thật (Vietnam Sound Library); hiệu ứng ống nghiêng, que trượt ra rơi nảy. |
 | 01/12/2026 | Nhạc khi lá xăm lật ra (6 mẫu, chọn bằng `?nhac=`), phát được khi iPhone gạt im lặng. |
 | 01/12/2026 | Nhạc nền nhẹ ở màn hình đầu. Đưa vào repo Go-Tet26-27, chạy song song với Thầy Đồ AI. |
+| 01/12/2026 | Thay nhạc nền màn hình đầu bằng bài *Nhạc Nền Tạo Không Khí Tết Cho Video* (AudioBay). |

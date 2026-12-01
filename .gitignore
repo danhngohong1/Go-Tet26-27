@@ -8,3 +8,4 @@ __pycache__/
 .DS_Store
 thay-do-ai/tools/build/
 vits-piper-*/
+!lac-que/nhac-nen.mp3
