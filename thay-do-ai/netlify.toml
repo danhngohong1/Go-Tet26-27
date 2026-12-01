@@ -1,0 +1,7 @@
+# Netlify – kéo thả thư mục thay-do-ai vào https://app.netlify.com/drop hoặc nối repo
+[build]
+  publish = "."
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "microphone=(self), camera=(self)"
