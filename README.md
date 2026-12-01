@@ -19,7 +19,7 @@ Trang gốc [`index.html`](index.html) là **trang chọn game**, dẫn tới ha
 - Ông đồ tranh chân thực: thở, chớp mắt, mấp máy miệng theo giọng, vẫy tay, viết chữ, trao liễn, vuốt râu.
 - 99 câu thoại thu sẵn bằng giọng ông cụ; nghe khách qua micro hoặc bàn phím.
 - Nhận biết khách đang buồn, mệt, lo, xui, chia tay, ốm đau để an ủi và chọn chữ hợp lòng; câu rất nặng có thẻ đường dây hỗ trợ.
-- Liễn mở cuộn, chữ hiện theo nét cọ; nhạc nền đàn tranh, nhạc Tết, tiếng gió, chiêng, nốt đàn (tất cả tự soạn).
+- Liễn mở cuộn, chữ hiện theo nét cọ; nhạc nền Tết (AudioBay), nhạc kết, tiếng gió, chiêng, nốt đàn (tự soạn).
 - Ảnh "Lưu ảnh chữ" 1080×1440 và khung ảnh kỷ niệm 1080×1350, ghép ngay trên máy khách.
 
 **Lắc quẻ đầu năm**
@@ -53,6 +53,7 @@ docs/
   images/                  Ảnh chụp màn hình (lac-que-*.jpg là của Lắc quẻ)
 thay-do-ai/
   index.html               TOÀN BỘ GAME THẦY ĐỒ
+  nhac-nen.mp3             Nhạc nền Tết (AudioBay)
   netlify.toml             Cấu hình Netlify
   tools/                   Script + ảnh gốc để dựng lại giọng, tranh, liễn, nhạc
 lac-que/
@@ -66,6 +67,6 @@ Thư mục `tools/` không cần khi deploy.
 ## Lưu ý bản quyền
 - Font thư pháp **Fz Thu Phap Giao Long** (dùng ở cả hai game) cần xin phép hoặc mua bản quyền từ tác giả trước khi dùng cho sự kiện thương mại.
 - Giọng thầy đồ dùng mô hình Piper `vi_VN-vais1000-medium` (dữ liệu VAIS-1000, CC BY 4.0).
-- Tiếng lắc xăm và que rơi của game Lắc quẻ cắt từ file của **Vietnam Sound Library** (vietnamsoundlibrary.com); nhạc nền màn hình đầu là bài của **AudioBay**. Cả hai có ghi nguồn ở chân trang game.
+- Tiếng lắc xăm và que rơi của game Lắc quẻ cắt từ file của **Vietnam Sound Library** (vietnamsoundlibrary.com); nhạc nền của cả hai game là bài của **AudioBay**. Cả hai có ghi nguồn ở chân trang game.
 
 Chi tiết ở [mục 10 tài liệu Thầy Đồ](docs/TAI-LIEU-DU-AN.md#10-bản-quyền-và-lưu-ý-pháp-lý) và [mục 10 tài liệu Lắc quẻ](docs/TAI-LIEU-LAC-QUE.md#10-bản-quyền-và-lưu-ý).

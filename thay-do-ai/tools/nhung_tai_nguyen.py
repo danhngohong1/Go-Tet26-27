@@ -7,7 +7,6 @@ Thứ tự dựng đầy đủ (chạy từ thư mục thay-do-ai/):
     python3 tools/frame2.py            # khung hình vuốt râu
     python3 tools/nen_lien.py          # nền liễn dọc
     python3 tools/lien_ngang.py        # nền liễn ngang + cành mai cho khung ảnh
-    python3 tools/nhac_nen.py          # nhạc nền đàn tranh
     python3 tools/nhac_tet.py          # nhạc đoạn kết
     python3 tools/hieu_ung_am_thanh.py # tiếng liễn mở, nốt đàn từng chữ
     python3 tools/nhung_tai_nguyen.py  # gắn tất cả vào index.html (cần ffmpeg để đổi wav → mp3)
@@ -79,7 +78,8 @@ if co("nen-lien.webp"):
 for ten, hang in [("lien-ngang.webp", "LIEN_NGANG"), ("mai-goc.webp", "MAI_GOC")]:
     if co(ten): thay_hang(hang, json.dumps("data:image/webp;base64," + base64.b64encode(open(ra(ten), "rb").read()).decode()))
 # --- âm thanh ---
-if co("bg.wav"): thay_hang("BG_NHAC", json.dumps(mp3_uri("bg.wav", 48)))
+# Nhạc nền là file riêng thay-do-ai/nhac-nen.mp3 (BG_NHAC="nhac-nen.mp3"), không nhúng vào index.html.
+# Muốn thay bài khác: chép đè file đó (nên cân độ to về khoảng -25 LUFS, xem docs/TAI-LIEU-DU-AN.md mục 3.7).
 if co("nhac-tet.wav"): thay_hang("NHAC_TET", json.dumps(mp3_uri("nhac-tet.wav", 64)))
 sfx = ["unrollB", "endB"] + [f"letterB{i}" for i in range(10)]
 if all(co(k + ".wav") for k in sfx):

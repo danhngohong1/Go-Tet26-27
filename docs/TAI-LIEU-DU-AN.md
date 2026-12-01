@@ -170,14 +170,15 @@ Thứ tự chọn (hàm `write`): AI (nếu chạy trong Claude) → bộ tâm t
 
 | Âm thanh | Khi nào | Cách phát |
 |---|---|---|
-| Nhạc nền đàn tranh (53 giây, lặp liền) | Suốt game | Web Audio, âm lượng 0,26; **tự nhỏ còn 0,07** khi thầy nói hoặc khi nhạc đoạn kết vang |
+| Nhạc nền Tết "Nhạc Nền Tạo Không Khí Tết Cho Video" của **AudioBay** (3 phút 17 giây, lặp lại) – file `thay-do-ai/nhac-nen.mp3` | Suốt game | Web Audio, âm lượng 0,26; **tự nhỏ còn 0,07** khi thầy nói hoặc khi nhạc đoạn kết vang; tắt hẳn khi đang ghi âm khách nói |
 | Nhạc Tết đoạn kết (4,6 giây) | Lúc thầy vuốt râu | Thẻ `<audio>` riêng |
 | Gió "vút" + chiêng | Liễn mở cuộn | Web Audio |
 | Nốt đàn tranh đi lên | Mỗi chữ cái hiện ra | Web Audio |
 | Rải 4 nốt kết | Viết xong chữ | Web Audio |
 | Tiếng "tách" | Bấm nút bất kỳ | Web Audio (tổng hợp tại chỗ) |
 
-- Tất cả nhạc và hiệu ứng **tự soạn bằng code** (ngũ cung, tiếng gảy Karplus-Strong), không dùng bản nhạc có bản quyền.
+- Nhạc nền là bài của **AudioBay** (xem [mục 10](#10-bản-quyền-và-lưu-ý-pháp-lý)), đã cân độ to về khoảng -25 LUFS và thêm đoạn vào/ra nhạc 1,5 giây / 3,5 giây để lặp lại không bị giật. Muốn thay bài khác: chép đè `thay-do-ai/nhac-nen.mp3`, nên cân độ to tương tự, ví dụ `ffmpeg -i bai-moi.mp3 -af "loudnorm=I=-25:TP=-2" -b:a 96k nhac-nen.mp3`.
+- Nhạc đoạn kết và các hiệu ứng **tự soạn bằng code** (ngũ cung, tiếng gảy Karplus-Strong). Bản nhạc nền đàn tranh tự soạn cũ vẫn còn ở `tools/nhac_nen.py` làm phương án dự phòng không vướng bản quyền.
 - Nút **Tắt nhạc**: tắt nhạc nền. Nút **Tắt tiếng thầy**: tắt giọng thầy và nhạc đoạn kết. Tắt cả hai thì im hoàn toàn.
 - Trình duyệt chặn âm thanh tự phát khi trang vừa mở: game thử phát ngay, nếu bị chặn thì phát ở **lần chạm đầu tiên** (xem [7.2](#72-cho-nhạc-tự-phát-khi-mở-game)).
 
@@ -225,6 +226,7 @@ Thứ tự chọn (hàm `write`): AI (nếu chạy trong Claude) → bộ tâm t
 │   └── images/               # Ảnh chụp màn hình
 └── thay-do-ai/
     ├── index.html            # TOÀN BỘ GAME (một file, deploy là chạy)
+    ├── nhac-nen.mp3          # Nhạc nền Tết (AudioBay), deploy cùng index.html
     ├── netlify.toml          # Cấu hình Netlify
     ├── README.md             # Ghi chú kỹ thuật của game
     └── tools/                # Script và ảnh gốc để dựng lại tài nguyên (không cần khi deploy)
@@ -265,7 +267,7 @@ Game là **trang web tĩnh**: chỉ cần đưa thư mục `thay-do-ai/` lên b�
 - Kéo thả thư mục `thay-do-ai` vào https://app.netlify.com/drop, hoặc nối repo với base directory `thay-do-ai`. `netlify.toml` đã đặt header micro và camera.
 
 ### 6.4. Host khác (S3, Firebase Hosting, máy chủ nội bộ…)
-- Chép `thay-do-ai/index.html` lên, đảm bảo HTTPS. Nên đặt header `Permissions-Policy: microphone=(self), camera=(self)`.
+- Chép `thay-do-ai/index.html` **và** `thay-do-ai/nhac-nen.mp3` lên, đảm bảo HTTPS. Nên đặt header `Permissions-Policy: microphone=(self), camera=(self)`.
 
 ### 6.5. Sau khi cập nhật
 - Trình duyệt có thể giữ bản cũ: bấm **Ctrl + F5** (máy tính) hoặc kéo xuống tải lại (điện thoại).
@@ -323,7 +325,8 @@ Trình duyệt chặn âm thanh tự phát cho tới khi người dùng chạm v
 | Lời chúc mặc định | Mảng `WISH` trong `index.html` | – |
 | Thiết kế liễn | Thay `tools/mau-lien.png` (giữ bố cục tương tự) | `nen_lien.py` → `lien_ngang.py` → `nhung_tai_nguyen.py` |
 | Tranh ông đồ | Thay `tools/ong-do-goc.png`, `tools/ong-do-vuot-rau.png` (giữ khung 1301×1209 và tư thế tương tự) | `layers.py` → `frame2.py` → `nhung_tai_nguyen.py`; kiểm tra lại toạ độ cắt trong script nếu tư thế khác |
-| Nhạc, hiệu ứng | `tools/nhac_nen.py`, `nhac_tet.py`, `hieu_ung_am_thanh.py` | `nhung_tai_nguyen.py` |
+| Nhạc nền | Chép đè `thay-do-ai/nhac-nen.mp3` (cân độ to khoảng -25 LUFS) | – |
+| Nhạc kết, hiệu ứng | `tools/nhac_tet.py`, `hieu_ung_am_thanh.py` | `nhung_tai_nguyen.py` |
 | Số đường dây hỗ trợ | Hàm `hotlineCard` trong `index.html` | – |
 
 ---
@@ -339,7 +342,6 @@ python3 tools/layers.py            # lớp ảnh ông đồ        → tools/bui
 python3 tools/frame2.py            # khung hình vuốt râu    → tools/build/F2_*.webp
 python3 tools/nen_lien.py          # nền liễn dọc           → tools/build/nen-lien.*
 python3 tools/lien_ngang.py        # liễn ngang + cành mai  → tools/build/lien-ngang.webp, mai-goc.webp
-python3 tools/nhac_nen.py          # nhạc nền đàn tranh     → tools/build/bg.wav
 python3 tools/nhac_tet.py          # nhạc đoạn kết          → tools/build/nhac-tet.wav
 python3 tools/hieu_ung_am_thanh.py # hiệu ứng âm thanh      → tools/build/*.wav
 python3 tools/nhung_tai_nguyen.py  # gắn tất cả vào index.html (cần ffmpeg)
@@ -364,7 +366,8 @@ python3 tools/build_voice.py --model vits-piper-vi_VN-vais1000-medium/vi_VN-vais
 - **Giọng thầy:** mô hình Piper `vi_VN-vais1000-medium`, huấn luyện trên bộ dữ liệu **VAIS-1000** (giấy phép **CC BY 4.0**, cần ghi nguồn), tinh chỉnh từ giọng tiếng Anh "lessac". **Nên xác minh giấy phép của mô hình gốc lessac cho mục đích thương mại** trước sự kiện.
 - **Logo FPT Telecom:** tài sản thương hiệu của FPT Telecom, dùng cho hoạt động của chính FPT Telecom.
 - **Tranh ông đồ, mẫu liễn:** do đội dự án cung cấp.
-- **Nhạc nền, nhạc kết, hiệu ứng âm thanh:** tự soạn và tổng hợp bằng code trong `tools/`, không dùng bản nhạc có bản quyền.
+- **Nhạc nền:** "Nhạc Nền Tạo Không Khí Tết Cho Video" của **AudioBay** (lấy từ NhacCuaTui). Cần xác nhận điều khoản sử dụng của AudioBay cho sự kiện thương mại và ghi nguồn, giống game Lắc quẻ.
+- **Nhạc kết, hiệu ứng âm thanh:** tự soạn và tổng hợp bằng code trong `tools/`, không dùng bản nhạc có bản quyền.
 - **Ảnh khách:** ghép trên máy khách, không tải lên đâu. Bộ đếm lượt chỉ lưu số đếm trên máy.
 - **Đường dây hỗ trợ tâm lý:** Đường dây nóng Ngày Mai 096 306 1414 (13:00–20:30, thứ Tư đến Chủ nhật), khẩn cấp 115. Kiểm tra lại trước sự kiện.
 
@@ -400,4 +403,5 @@ python3 tools/build_voice.py --model vits-piper-vi_VN-vais1000-medium/vi_VN-vais
 | 01/12/2026 | **Liễn mở cuộn**, **chữ hiện theo nét**, tiếng gió + chiêng + nốt đàn từng chữ |
 | 01/12/2026 | **Thiết kế liễn mới** có logo FPT Telecom; áp dụng cho ảnh lưu chữ và khung ảnh kỷ niệm |
 | 01/12/2026 | **Thầy nhận biết tâm trạng và an ủi** (25 câu giọng mới, 18 cặp thơ), xử lý riêng câu rất nặng |
+| 01/12/2026 | Nhạc nền đổi sang bài "Nhạc Nền Tạo Không Khí Tết Cho Video" của AudioBay (file `nhac-nen.mp3`) |
 | 01/12/2026 | Script `tools/` chạy độc lập, có `nhung_tai_nguyen.py` gắn tài nguyên một lệnh; tài liệu dự án |

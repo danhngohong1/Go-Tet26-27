@@ -1,4 +1,5 @@
-# Nhạc nền đàn tranh thong thả, ngũ cung, lặp liền mạch (tự soạn)
+# Nhạc nền đàn tranh thong thả, ngũ cung, lặp liền mạch (tự soạn).
+# KHÔNG còn dùng mặc định: game đang phát thay-do-ai/nhac-nen.mp3 (AudioBay). Giữ lại làm phương án dự phòng không vướng bản quyền.
 import numpy as np, wave
 from _chung import ra
 SR=32000; BPM=72; B=60/BPM
