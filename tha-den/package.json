@@ -1,0 +1,16 @@
+{
+  "name": "tha-den-uoc-nguyen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Game Thả đèn ước nguyện – booth Tết FTEL30 × GO! (FPT Telecom)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}

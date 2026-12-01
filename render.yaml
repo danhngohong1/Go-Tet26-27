@@ -1,5 +1,6 @@
-# Render Blueprint – deploy 2 game dạng static site (miễn phí, không cần thẻ)
-# Mỗi game là một static site riêng; trang chọn game ở gốc repo dùng khi deploy cả repo (GitHub Pages).
+# Render Blueprint – deploy 3 game (miễn phí, không cần thẻ)
+# Thầy Đồ AI và Lắc quẻ là static site; Thả đèn ước nguyện là web service Node (cần DATABASE_URL của Neon + ADMIN_PASSWORD).
+# Trang chọn game ở gốc repo dùng khi deploy cả repo (GitHub Pages).
 services:
   - type: web
     name: thay-do-ai
@@ -21,3 +22,19 @@ services:
       - path: /*
         name: Permissions-Policy
         value: microphone=(self), camera=(self), accelerometer=(self), gyroscope=(self)
+  - type: web
+    name: tha-den
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: tha-den
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL      # chuỗi kết nối Neon (postgresql://…neon.tech/neondb?sslmode=require)
+        sync: false
+      - key: ADMIN_PASSWORD    # mật khẩu trang /admin
+        sync: false
+      - key: NODE_VERSION
+        value: "22"

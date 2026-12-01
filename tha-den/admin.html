@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Quản trị · Thả đèn ước nguyện</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#f2c14e;--gold2:#ffdf8a;--cream:#fbefd5;--fo:#f37021;--line:#f2c14e44;--bg:#0e0c24;--card:#17143a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--cream);font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:#0b0a1e;position:sticky;top:0;z-index:2;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;color:var(--gold2)}
+header small{color:#c9ae86}
+main{max-width:1200px;margin:auto;padding:18px 20px 60px}
+.login{max-width:380px;margin:12vh auto;padding:26px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.login h2{margin:0 0 4px;color:var(--gold2)}
+input,select{font:inherit;color:#fff;background:#0b0a1f;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;outline:none}
+input:focus{border-color:var(--gold)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px;font-weight:600}
+.pri{background:linear-gradient(#ff9a52,var(--fo));color:#fff}
+.sec{background:#ffffff12;color:var(--cream);border:1px solid var(--line)}
+.err{color:#ff9b8a;min-height:22px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.st{padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.st b{display:block;font-size:28px;color:var(--gold2);line-height:1.2}
+.st span{font-size:13px;color:#d9bd8f}
+.booth{margin-top:10px;font-size:13px;color:#d9bd8f}
+.booth span{display:inline-block;margin:4px 6px 0 0;padding:3px 10px;border-radius:999px;background:#ffffff10}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 12px}
+.tools input{flex:1;min-width:200px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}
+th{color:#d9bd8f;font-weight:600;font-size:13px;position:sticky;top:62px;background:var(--bg)}
+td.uoc{font-weight:600;color:#fff}
+tr.an td{opacity:.45}
+tr.an td.uoc{text-decoration:line-through}
+tr.an td:last-child{opacity:1}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#ffffff12;white-space:nowrap}
+.tag.loc{background:#2f6b3a55;color:#b6f0bf}
+.mini{padding:6px 12px;font-size:13px}
+.warn{padding:10px 14px;border-radius:12px;background:#7a0e1455;border:1px solid #f2c14e55;margin-bottom:14px;font-size:14px}
+@media (max-width:700px){th:nth-child(1),td:nth-child(1),th:nth-child(6),td:nth-child(6){display:none}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Thả đèn ước nguyện · Quản trị</h1><small>FPT Telecom · FTEL30 × GO!</small></div>
+ <div id="hd-r" hidden><small id="cap-nhat"></small> <button class="sec mini" id="b-thoat">Đăng xuất</button></div>
+</header>
+
+<form class="login" id="f-login">
+ <h2>Đăng nhập</h2>
+ <p style="margin:0 0 14px;color:#d9bd8f;font-size:14px">Nhập mật khẩu quản trị (biến ADMIN_PASSWORD trên máy chủ).</p>
+ <input type="password" id="mk" autocomplete="current-password" placeholder="Mật khẩu" style="width:100%">
+ <div class="err" id="e-login"></div>
+ <button class="pri" style="width:100%">Vào trang quản trị</button>
+</form>
+
+<main id="main" hidden>
+ <div class="warn" id="warn" hidden></div>
+ <div class="stats">
+  <div class="st"><b id="s-tong">–</b><span>đèn đã thả</span></div>
+  <div class="st"><b id="s-khach">–</b><span>khách (số điện thoại khác nhau)</span></div>
+  <div class="st"><b id="s-loc">–</b><span>lượt nhận lộc</span></div>
+  <div class="st"><b id="s-an">–</b><span>điều ước đã ẩn</span></div>
+ </div>
+ <div class="booth" id="booth"></div>
+ <div class="tools">
+  <input id="tim" placeholder="Tìm theo tên, số điện thoại hoặc điều ước…">
+  <select id="loc-an"><option value="">Tất cả</option><option value="hien">Đang hiện</option><option value="an">Đã ẩn</option></select>
+  <button class="pri" id="b-xuat">Tải file Excel (CSV)</button>
+ </div>
+ <table>
+  <thead><tr><th>#</th><th>Thời gian</th><th>Khách</th><th>Điều ước</th><th>Lộc</th><th>Booth</th><th></th></tr></thead>
+  <tbody id="tb"></tbody>
+ </table>
+ <p id="it" style="color:#c9ae86;font-size:13px"></p>
+</main>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const API = new URL('api/admin/', location.href).href;
+let KEY = sessionStorage.getItem('thaDenKey') || '';
+let DS = [];
+const KIEU = { 'den-troi': 'Đèn trời', 'den-do': 'Đèn trời đỏ', 'hoa-dang': 'Hoa đăng' };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => Number(n).toLocaleString('vi-VN');
+
+async function goi(path, opt) {
+  const r = await fetch(API + path, { ...opt, headers: { 'x-admin-key': KEY, 'Content-Type': 'application/json', ...((opt && opt.headers) || {}) } });
+  if (r.status === 401 || r.status === 503) { const j = await r.json().catch(() => ({})); const e = new Error(j.thongBao || 'Sai mật khẩu'); e.auth = true; throw e; }
+  return r;
+}
+async function tai() {
+  const [tk, ds] = await Promise.all([goi('thong-ke').then((r) => r.json()), goi('den').then((r) => r.json())]);
+  $('#s-tong').textContent = fmt(tk.tong); $('#s-khach').textContent = fmt(tk.khach); $('#s-loc').textContent = fmt(tk.loc); $('#s-an').textContent = fmt(tk.an);
+  $('#booth').innerHTML = tk.theoBooth.length ? 'Theo booth: ' + tk.theoBooth.map((b) => '<span>' + esc(b.booth) + ': <b>' + fmt(b.n) + '</b></span>').join('') : '';
+  $('#warn').hidden = tk.luuTru !== 'bo-nho';
+  $('#warn').textContent = 'Máy chủ chưa nối cơ sở dữ liệu (chưa đặt DATABASE_URL): dữ liệu đang lưu tạm trong bộ nhớ và sẽ MẤT khi máy chủ khởi động lại. Hãy nối Neon trước khi chạy thật.';
+  DS = ds.den; ve();
+  $('#cap-nhat').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN');
+}
+function ve() {
+  const q = $('#tim').value.trim().toLowerCase(), f = $('#loc-an').value;
+  const rows = DS.filter((d) => (!q || (d.ten + ' ' + d.sdt + ' ' + d.uoc).toLowerCase().includes(q)) && (!f || (f === 'an') === d.an));
+  $('#tb').innerHTML = rows.slice(0, 500).map((d) => `<tr class="${d.an ? 'an' : ''}">
+    <td>${d.id}</td>
+    <td>${new Date(d.t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</td>
+    <td>${esc(d.ten)}<br><small style="color:#d9bd8f">${esc(d.sdt)}</small></td>
+    <td class="uoc">${esc(d.uoc)}<br><span class="tag">${KIEU[d.kieu] || esc(d.kieu)}</span></td>
+    <td>${d.nhanLoc ? '<span class="tag loc">Có</span>' : '<span class="tag">Lần ' + d.lanThu + '</span>'}</td>
+    <td>${esc(d.booth || '')}</td>
+    <td><button class="sec mini" data-id="${d.id}" data-an="${d.an ? 0 : 1}">${d.an ? 'Hiện lại' : 'Ẩn'}</button></td></tr>`).join('');
+  $('#it').textContent = rows.length > 500 ? 'Đang hiện 500/' + rows.length + ' dòng mới nhất. Tải file để xem đủ.' : rows.length + ' dòng';
+}
+$('#tb').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  b.disabled = true;
+  try { await goi('den/' + b.dataset.id + '/an', { method: 'POST', body: JSON.stringify({ an: b.dataset.an === '1' }) }); await tai(); }
+  catch (err) { if (err.auth) thoat(err.message); else alert('Không cập nhật được, thử lại nhé.'); }
+});
+$('#tim').addEventListener('input', ve); $('#loc-an').addEventListener('change', ve);
+$('#b-xuat').addEventListener('click', async () => {
+  try {
+    const r = await goi('xuat.csv'); const blob = await r.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tha-den-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (err) { if (err.auth) thoat(err.message); }
+});
+function vao() { $('#f-login').hidden = true; $('#main').hidden = false; $('#hd-r').hidden = false; }
+function thoat(msg) { KEY = ''; sessionStorage.removeItem('thaDenKey'); $('#main').hidden = true; $('#hd-r').hidden = true; $('#f-login').hidden = false; $('#e-login').textContent = msg || ''; }
+$('#b-thoat').addEventListener('click', () => thoat());
+$('#f-login').addEventListener('submit', async (e) => {
+  e.preventDefault(); KEY = $('#mk').value; $('#e-login').textContent = '';
+  try { await tai(); sessionStorage.setItem('thaDenKey', KEY); vao(); }
+  catch (err) { thoat(err.auth ? err.message : 'Không kết nối được máy chủ.'); }
+});
+if (KEY) tai().then(vao).catch(() => thoat());
+setInterval(() => { if (KEY && !$('#main').hidden) tai().catch((err) => err.auth && thoat(err.message)); }, 30000);
+</script>
+</body>
+</html>
