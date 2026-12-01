@@ -1,0 +1,9 @@
+name = "thay-do-ai-api"
+main = "thay-do-ai/worker/src/index.js"
+compatibility_date = "2025-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "*"
+GROQ_STT_MODEL = "whisper-large-v3-turbo"
+GEMINI_MODEL = "gemini-3.8-flash"
+GROQ_LLM_MODEL = "llama-3.3-70b-versatile"
