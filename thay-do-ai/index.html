@@ -318,8 +318,8 @@ function speakNow(key,gen){
   if(!voiceOn||gen!==speakGen)return fin();
   const src=AUDIO[key];
   if(!src){talking(true);clearTimeout(guard);setTimeout(fin,1800);return}
-  curKey=key;AU.onended=AU.onerror=fin;AU.src=src;
-  const go=()=>AU.play().then(()=>{talking(true);TH.classList.add("sync");setVoiceMode("claude");requestAnimationFrame(lip)});
+  curKey=key;AU.onended=AU.onerror=fin;AU.src=src;AU.preservesPitch=true;
+  const go=()=>{AU.playbackRate=1.18;return AU.play().then(()=>{talking(true);TH.classList.add("sync");setVoiceMode("claude");requestAnimationFrame(lip)})};
   go().catch(err=>{
    if(err&&err.name==="NotAllowedError"){talking(true);needTap(()=>go().catch(fin))}
    else{clearTimeout(guard);talking(true);setTimeout(fin,1800)}
@@ -501,7 +501,7 @@ function onDictState({state,reason}){
 function onDictPartial({text}){const l=$("micLive");if(l&&text){l.hidden=false;l.textContent=(micBuf+text).trim()}}
 function onDictFinal({text}){micBuf+=text;const l=$("micLive");if(l){l.hidden=false;l.textContent=micBuf.trim()}clearTimeout(micT);micT=setTimeout(micStop,1400)}
 const cap=w=>w.split(/\s+/).filter(Boolean).map(x=>x[0].toLocaleUpperCase("vi")+x.slice(1)).join(" ");
-function nameFromSpeech(t){let n=t.toLowerCase().replace(/[,.!?]/g," ").replace(/(^|\s)(dạ|vâng|thưa thầy|ạ|nhé|thầy ơi)(?=\s|$)/g," ");n=n.replace(/^.*?(tên (là|của (con|em|tôi|cháu|mình) là)?|tên con là|tên em là|tên tôi là|con là|em là|tôi là|cháu là|mình là)\s+/,"");return cap(n.trim()).slice(0,24)||cap(t).slice(0,24)}
+function nameFromSpeech(t){let n=t.toLowerCase().replace(/[,.!?]/g," ").replace(/(^|\s)(dạ|vâng|thưa thầy|ạ|nhé|thầy ơi)(?=\s|$)/g," ");n=n.replace(/^.*?(tên (là|của (con|em|tôi|cháu|mình)( là)?)?|tên (con|em|tôi|cháu|mình)( là)?|(con|em|tôi|cháu|mình) (tên( là)?|là))\s+/,"");return cap(n.trim()).slice(0,24)||cap(t).slice(0,24)}
 const CAT_KEYS=[["suckhoe",/sức khỏe|sức khoẻ|khỏe|khoẻ|bệnh|ốm/],["tailoc",/tài lộc|tiền|giàu|lộc|phát tài|làm ăn|kinh doanh|buôn bán|lương|thưởng/],["sunghiep",/sự nghiệp|công việc|việc làm|thăng tiến|công danh|thăng chức|xin việc/],["hochanh",/học|thi|đỗ|đậu|đại học|điểm/],["giadao",/gia đình|gia đạo|nhà cửa|bố mẹ|ba mẹ|con cái|vợ chồng|cả nhà/],["tinhduyen",/tình|duyên|người yêu|yêu|cưới|lấy vợ|lấy chồng|crush/],["binhan",/bình an|an toàn|bình yên|yên ổn|may mắn|thuận lợi/]];
 function catFromSpeech(t){const l=t.toLowerCase();for(const [k,r] of CAT_KEYS)if(r.test(l))return k;return "thaychon"}
 

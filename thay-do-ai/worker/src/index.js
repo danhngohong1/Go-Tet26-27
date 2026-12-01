@@ -136,9 +136,11 @@ async function sttGemini(audioBytes, mimeType, promptHint, env) {
   const url = geminiEndpoint(model, env.GEMINI_API_KEY);
 
   const instruction =
-    "Chuyển đoạn ghi âm tiếng Việt sau thành văn bản chính xác. " +
-    "Chỉ trả về đúng câu người nói, có dấu tiếng Việt đầy đủ, KHÔNG giải thích, KHÔNG thêm ngoặc kép hay ghi chú. " +
-    "Nếu đoạn ghi âm chỉ có tiếng ồn hoặc không có giọng nói, trả về chuỗi rỗng. " +
+    "Bạn là hệ thống nhận dạng giọng nói tiếng Việt chuyên nghiệp (nghe chuẩn cả giọng Bắc, Trung, Nam). " +
+    "Hãy chép lại chính xác lời người nói trong đoạn ghi âm này thành văn bản tiếng Việt đúng chính tả, đầy đủ dấu. " +
+    "Đặc biệt chú ý phân biệt chuẩn âm tr/ch, s/x, r/d/gi, v/d, n/l và vần cuối -n/-ng, -t/-c theo đúng ngữ cảnh, thành ngữ, ca dao và tên riêng Việt Nam. " +
+    "Chỉ trả về đúng câu người nói, KHÔNG giải thích, KHÔNG thêm ngoặc kép hay ký tự thừa. " +
+    "Nếu chỉ có tiếng ồn hoặc không có giọng người, trả về chuỗi rỗng. " +
     (promptHint ? `Ngữ cảnh: ${promptHint.slice(0, 300)}` : "");
 
   const res = await fetchWithTimeout(
@@ -283,26 +285,21 @@ async function handleStt(request, env) {
   const mimeType = audio.type || "audio/webm";
   const errors = [];
 
-  // 1. Chính: Groq Whisper Large v3
-  if (env.GROQ_API_KEY) {
+  // 1. Chính: Gemini 3.8 Flash (hiểu giọng 3 miền Bắc-Trung-Nam, tên riêng & thành ngữ rất chuẩn)
+  if (env.GEMINI_API_KEY) {
     try {
-      const { text, lowConf } = await sttGroq(audioBytes, mimeType, promptHint, env);
-      if (text && !lowConf) {
-        return jsonResponse({ text, provider: "groq" }, 200, request, env);
-      }
-      if (!env.GEMINI_API_KEY) {
-        return jsonResponse({ text: "", provider: "groq" }, 200, request, env);
-      }
+      const text = await sttGemini(audioBytes, mimeType, promptHint, env);
+      return jsonResponse({ text, provider: "gemini" }, 200, request, env);
     } catch (e) {
       errors.push(String(e.message || e));
     }
   }
 
-  // 2. Backup / kiểm tra lại khi Whisper không chắc chắn: Gemini
-  if (env.GEMINI_API_KEY) {
+  // 2. Backup: Groq Whisper Large v3 (khi Gemini lỗi hoặc chạm giới hạn RPM)
+  if (env.GROQ_API_KEY) {
     try {
-      const text = await sttGemini(audioBytes, mimeType, promptHint, env);
-      return jsonResponse({ text, provider: "gemini" }, 200, request, env);
+      const { text } = await sttGroq(audioBytes, mimeType, promptHint, env);
+      return jsonResponse({ text, provider: "groq" }, 200, request, env);
     } catch (e) {
       errors.push(String(e.message || e));
     }
