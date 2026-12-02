@@ -238,6 +238,8 @@ h1{font-family:'Playfair Display',Georgia,serif;font-weight:700;line-height:1.05
  <div class="row ovbtns" id="ovBtns">
   <button class="btn sm" type="button" id="photo">Chụp ảnh kỷ niệm với thầy</button>
   <button class="btn sm alt" type="button" id="save">Lưu ảnh chữ</button>
+  <button class="btn sm fb" type="button" id="ovFb"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V21h3.3z"/></svg>Share Facebook</button>
+  <button class="btn sm th" type="button" id="ovTh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.7 11.4c-.1-.1-.2-.1-.3-.2-.2-1.8-1.2-2.9-3-2.9-1.1 0-2 .5-2.6 1.3l1.3.9c.4-.5 1-.7 1.5-.7.9 0 1.4.4 1.5 1.3-.6-.1-1.3-.1-2 0-1.9.1-3.1 1.2-3 2.8.1 1.6 1.4 2.7 3.1 2.6 1.3-.1 2.2-.6 2.8-1.5.4-.6.6-1.3.7-2.2.8.5 1.3 1.2 1.3 2.2 0 1.9-1.6 3.4-4.7 3.4-3.4 0-5.7-2.3-5.7-6.4s2.3-6.4 5.7-6.4c2.8 0 4.6 1.3 5.2 3.5l1.6-.4C18.2 5.6 15.8 4 12.3 4 7.8 4 4.8 7.1 4.8 12s3 8 7.5 8c4.1 0 6.4-2.2 6.4-5.1 0-1.8-1.1-3-3-3.5zm-3.2 3.6c-.9.1-1.6-.3-1.6-1 0-.7.6-1.2 1.7-1.3.6 0 1.1 0 1.6.1-.2 1.4-.8 2.1-1.7 2.2z"/></svg>Share Threads</button>
   <button class="btn sm alt" type="button" id="again">Xin chữ khác</button>
   <button class="btn sm alt" type="button" id="next">Người tiếp theo</button>
  </div>
@@ -247,12 +249,17 @@ h1{font-family:'Playfair Display',Georgia,serif;font-weight:700;line-height:1.05
 <div class="modal" id="modal" hidden role="dialog" aria-label="Ảnh kỷ niệm">
  <div class="box">
   <img id="shot" alt="Ảnh kỷ niệm với thầy đồ">
-  <p style="margin:14px 0" id="hint">Nhấn giữ vào ảnh để lưu nhé.</p>
-  <div class="row" style="justify-content:center;margin-top:0">
+  <p style="margin:12px 0 8px" id="hint">Ảnh đã sẵn sàng. Bạn có thể tải về hoặc chia sẻ ngay!</p>
+  <div class="row" style="justify-content:center;margin-top:0;gap:8px">
+   <button class="btn sm fb" type="button" id="shareFb"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V21h3.3z"/></svg>Share Facebook</button>
+   <button class="btn sm th" type="button" id="shareTh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.7 11.4c-.1-.1-.2-.1-.3-.2-.2-1.8-1.2-2.9-3-2.9-1.1 0-2 .5-2.6 1.3l1.3.9c.4-.5 1-.7 1.5-.7.9 0 1.4.4 1.5 1.3-.6-.1-1.3-.1-2 0-1.9.1-3.1 1.2-3 2.8.1 1.6 1.4 2.7 3.1 2.6 1.3-.1 2.2-.6 2.8-1.5.4-.6.6-1.3.7-2.2.8.5 1.3 1.2 1.3 2.2 0 1.9-1.6 3.4-4.7 3.4-3.4 0-5.7-2.3-5.7-6.4s2.3-6.4 5.7-6.4c2.8 0 4.6 1.3 5.2 3.5l1.6-.4C18.2 5.6 15.8 4 12.3 4 7.8 4 4.8 7.1 4.8 12s3 8 7.5 8c4.1 0 6.4-2.2 6.4-5.1 0-1.8-1.1-3-3-3.5zm-3.2 3.6c-.9.1-1.6-.3-1.6-1 0-.7.6-1.2 1.7-1.3.6 0 1.1 0 1.6.1-.2 1.4-.8 2.1-1.7 2.2z"/></svg>Share Threads</button>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:8px;gap:8px">
    <button class="btn sm" type="button" id="dlBtn">Tải ảnh về</button>
    <button class="btn sm alt" type="button" id="retake">Chụp lại</button>
    <button class="btn sm alt" type="button" id="closeModal">Đóng</button>
   </div>
+  <p class="shareNote">Hashtag có sẵn: #Ftel30 #Fpttelecom #dugudontet</p>
  </div>
 </div>
 
@@ -882,8 +889,8 @@ async function makeFrame(r,img){
 let shotCanvas=null,shotName="";
 function preview(c,name,isFrame){
  shotCanvas=c;shotName=name;$("shot").src=c.toDataURL("image/jpeg",.92);
- $("retake").hidden=!isFrame;$("dlBtn").hidden=!dl;
- $("hint").textContent=dl?"Ảnh đã sẵn sàng. Bấm Tải ảnh về để lưu.":"Nhấn giữ vào ảnh để lưu, hoặc chụp lại màn hình nhé.";
+ $("retake").hidden=!isFrame;$("dlBtn").hidden=false;
+ $("hint").textContent="Ảnh đã sẵn sàng! Bấm Share Facebook / Threads để đăng kèm hashtag, hoặc Tải ảnh về.";
  $("modal").hidden=false;
 }
 const slug=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/gi,"d").replace(/\W+/g,"-").toLowerCase();
@@ -899,10 +906,51 @@ async function onPhoto(){
  catch(e){ovLine("Ảnh này thầy chưa đọc được, con chụp lại giúp thầy nhé.",0,"photo_err")}
  finally{b.disabled=false;b.textContent="Chụp ảnh kỷ niệm với thầy"}
 }
+function saveBlobBrowser(blob,name){
+ const u=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=u;a.download=name||"thay-do-ai.jpg";document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
 async function download(){
- if(!shotCanvas||!dl)return;
- try{const blob=await new Promise(r=>shotCanvas.toBlob(r,"image/jpeg",.92));await dl.save({filename:shotName,data:blob});$("hint").textContent="Đã lưu ảnh. Chúc mừng năm mới!"}
- catch(e){$("hint").textContent="Chưa tải được, bạn nhấn giữ vào ảnh để lưu nhé."}
+ if(!shotCanvas)return;
+ try{
+  const blob=await new Promise(r=>shotCanvas.toBlob(r,"image/jpeg",.92));
+  if(dl)await dl.save({filename:shotName,data:blob});
+  else saveBlobBrowser(blob,shotName);
+  $("hint").textContent="Đã lưu ảnh về máy. Chúc mừng năm mới!";
+ }catch(e){$("hint").textContent="Chưa tải được, bạn nhấn giữ vào ảnh để lưu nhé."}
+}
+const SHARE_TAGS="#Ftel30 #Fpttelecom #dugudontet";
+function shareCaption(){
+ if(!last)return `Đầu xuân Đinh Mùi 2027 xin chữ từ Thầy Đồ AI FPT Telecom! 🧧✨\n${SHARE_TAGS}`;
+ return `Đầu xuân Đinh Mùi 2027 xin chữ “${last.chu}” từ Thầy Đồ AI FPT Telecom! 🧧✨\n“${last.c1} / ${last.c2}”\n${SHARE_TAGS}`;
+}
+async function shareSocial(platform,fromModal){
+ if(!last)return;
+ let c=fromModal?shotCanvas:null,name=fromModal?shotName:"";
+ if(!c){c=await makeImage(last);name=`chu-${slug(last.chu)}.jpg`;shotCanvas=c;shotName=name}
+ const caption=shareCaption();
+ const pageUrl=location.origin&&location.origin!=="null"?location.origin+location.pathname:"https://ongdo.fptelecom.io.vn";
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));
+ const file=new File([blob],name||"thay-do-ai.jpg",{type:"image/jpeg"});
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(caption)}catch(e){}
+ /* Trên điện thoại (iOS/Android): dùng Web Share API đính kèm trực tiếp file ảnh + hashtag */
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{
+   await navigator.share({files:[file],title:"Thầy Đồ AI cho chữ – FPT Telecom",text:caption});
+   if(fromModal)$("hint").textContent="Đã mở chia sẻ kèm ảnh! Nếu Facebook chưa tự điền chữ, bạn bấm Dán để gắn sẵn hashtag nhé.";
+   return;
+  }catch(e){if(e&&e.name==="AbortError")return}
+ }
+ /* Trên máy tính / trình duyệt không hỗ trợ share file: tải ảnh sẵn + copy caption + mở trang đăng bài */
+ saveBlobBrowser(blob,name);
+ const url=platform==="fb"
+  ?`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}&hashtag=${encodeURIComponent("#Ftel30")}&quote=${encodeURIComponent(caption)}`
+  :`https://www.threads.net/intent/post?text=${encodeURIComponent(caption+"\n"+pageUrl)}`;
+ window.open(url,"_blank","noopener,noreferrer");
+ const msg=`Đã tải ảnh về máy & sao chép sẵn ${SHARE_TAGS} — bạn chỉ cần đính kèm ảnh vừa tải và bấm Dán là đăng ngay!`;
+ if(fromModal)$("hint").textContent=msg;
+ else ovLine(msg,true);
 }
 
 /* bộ đếm tại booth */
@@ -948,6 +996,10 @@ $("photo").onclick=()=>{ovLine("Nào, cười thật tươi! Chụp xong thầy 
 $("retake").onclick=()=>{$("modal").hidden=true;$("cam").click()};
 $("cam").onchange=onPhoto;
 $("dlBtn").onclick=download;
+$("shareFb").onclick=()=>shareSocial("fb",true);
+$("shareTh").onclick=()=>shareSocial("th",true);
+$("ovFb").onclick=()=>shareSocial("fb",false);
+$("ovTh").onclick=()=>shareSocial("th",false);
 $("closeModal").onclick=()=>$("modal").hidden=true;
 $("voiceBtn").onclick=()=>{unlockAudio();voiceOn=!voiceOn;if(!voiceOn)hush();else speak("test");$("voiceBtn").textContent=voiceOn?"Tắt tiếng thầy":"Bật tiếng thầy";$("voiceBtn").setAttribute("aria-pressed",voiceOn)};
 $("fs").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){$("fs").hidden=true}};
