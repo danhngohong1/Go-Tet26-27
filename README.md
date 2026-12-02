@@ -36,8 +36,21 @@ Trang gốc [`index.html`](index.html) là **trang chọn game**, dẫn tới ba
 - Chạm bấc để châm, giấy sáng dần; vuốt lên để thả (hoa đăng kéo xuống hồ). Tiếng diêm, lửa, gió, chuông tự tổng hợp.
 - Bầu trời chung: các đèn nối nhau bằng sợi sáng ("Kết nối mọi điều ước"), chạm đèn bất kỳ để đọc điều ước.
 - Thu họ tên + SĐT (có ô đồng ý), **mỗi SĐT nhận lộc 1 lần**, kiểm duyệt từ ngữ và tên đối thủ, mạng yếu vẫn không mất dữ liệu.
-- Trang quản trị `/admin`: thống kê, ẩn điều ước, tải file Excel (CSV).
+- Dashboard `/admin`: số liệu chính, biểu đồ theo giờ / ngày / kiểu đèn / booth, ẩn điều ước, tải file Excel (CSV). Tên người chơi hiện dưới mỗi đèn trên bầu trời.
 - Chạy trên GitHub Pages thì tự vào **chế độ demo** (không cần máy chủ) để trình duyệt ý tưởng.
+
+## Ba game chạy song song
+
+Ba game độc lập, mỗi game một thư mục, không dùng chung code nên sửa game này không ảnh hưởng game kia. Trang chọn game ở gốc repo dẫn tới cả ba; mỗi game cũng có link riêng để in QR riêng.
+
+| | Thầy Đồ AI | Lắc quẻ | Thả đèn |
+|---|---|---|---|
+| Phần giao diện | Trang tĩnh `thay-do-ai/` | Trang tĩnh `lac-que/` | Trang tĩnh `tha-den/` (chạy được demo không cần máy chủ) |
+| Phần phụ trợ | Cloudflare Worker `thay-do-ai/worker/` (nhận giọng nói, AI viết chữ). Không có Worker thì game vẫn chạy bằng sổ chữ có sẵn | Không cần | Máy chủ Node `tha-den/server.js` + cơ sở dữ liệu Neon (lưu tên, SĐT, bầu trời đèn chung, dashboard) |
+| Biến bí mật | `GROQ_API_KEY`, `GEMINI_API_KEY` (đặt trên Cloudflare) | Không | `DATABASE_URL`, `ADMIN_PASSWORD` (đặt trên Render) |
+| Thu dữ liệu khách | Không | Không | Họ tên + SĐT (có ô đồng ý) |
+
+Thứ tự gợi ý khi dựng booth: bật GitHub Pages cho cả repo (3 game chạy ngay, Thả đèn ở chế độ demo) → deploy Worker cho Thầy Đồ → deploy Render + Neon cho Thả đèn rồi in QR trỏ về địa chỉ Render của game này.
 
 ## Deploy nhanh
 Cả ba game cần chạy qua **HTTPS** (micro, camera và cảm biến chuyển động yêu cầu https). Game Thả đèn cần thêm **Neon** (cơ sở dữ liệu) + **Render web service**, xem [mục 6 tài liệu Thả đèn](docs/TAI-LIEU-THA-DEN.md#6-deploy-neon--render-miễn-phí-không-cần-thẻ).
@@ -56,6 +69,7 @@ Vận hành ở booth: xem [mục 7 tài liệu Thầy Đồ](docs/TAI-LIEU-DU-A
 README.md                  Giới thiệu + deploy nhanh
 index.html                 Trang chọn game (Thầy Đồ AI / Lắc quẻ / Thả đèn)
 render.yaml                Cấu hình Render: 2 static site + 1 web service (tha-den)
+wrangler.toml              Cấu hình Cloudflare Worker của Thầy Đồ AI (deploy từ gốc repo)
 docs/
   TAI-LIEU-DU-AN.md        Tài liệu chi tiết Thầy Đồ AI
   TAI-LIEU-LAC-QUE.md      Tài liệu chi tiết Lắc quẻ
@@ -66,6 +80,7 @@ thay-do-ai/
   nhac-nen.mp3             Nhạc nền Tết (AudioBay)
   netlify.toml             Cấu hình Netlify
   tools/                   Script + ảnh gốc để dựng lại giọng, tranh, liễn, nhạc
+  worker/                  Cloudflare Worker: nhận giọng nói + AI viết chữ (xem worker/README.md)
 lac-que/
   index.html               TOÀN BỘ GAME LẮC QUẺ
   nhac-nen.mp3             Nhạc nền màn hình đầu
@@ -73,7 +88,7 @@ lac-que/
   tools/cat_am_thanh.py    Cắt lại tiếng lắc xăm + tiếng que rơi từ file gốc
 tha-den/
   index.html               TOÀN BỘ GAME THẢ ĐÈN (nội dung sửa ở khối CONFIG)
-  admin.html               Trang quản trị: thống kê, ẩn điều ước, tải CSV
+  admin.html               Dashboard: số liệu, biểu đồ, ẩn điều ước, tải CSV (?demo=1 để xem mẫu)
   server.js                Máy chủ Node + API, lưu vào Neon (Postgres)
   kiem-duyet.js            Kiểm tra tên, SĐT, lọc từ ngữ (dùng chung game + máy chủ)
   assets/giao-long.woff2   Font thư pháp rút gọn
@@ -84,7 +99,7 @@ Thư mục `tools/` không cần khi deploy.
 ## Lưu ý bản quyền
 - Font thư pháp **Fz Thu Phap Giao Long** (dùng ở cả ba game) cần xin phép hoặc mua bản quyền từ tác giả trước khi dùng cho sự kiện thương mại.
 - Giọng thầy đồ dùng mô hình Piper `vi_VN-vais1000-medium` (dữ liệu VAIS-1000, CC BY 4.0).
-- Tiếng lắc xăm và que rơi của game Lắc quẻ cắt từ file của **Vietnam Sound Library** (vietnamsoundlibrary.com); nhạc nền của cả hai game là bài của **AudioBay**. Cả hai có ghi nguồn ở chân trang game.
+- Tiếng lắc xăm và que rơi của game Lắc quẻ cắt từ file của **Vietnam Sound Library** (vietnamsoundlibrary.com); nhạc nền của Thầy Đồ và Lắc quẻ là bài của **AudioBay**. Cả hai có ghi nguồn ở chân trang game.
+- Game Thả đèn thu **họ tên và số điện thoại**: câu đồng ý hiện là bản tạm, cần FCM / pháp chế duyệt theo Nghị định 13/2023 trước khi chạy thật. Âm thanh và hình vẽ của game này do code tự tạo.
 
-Chi tiết ở [mục 10 tài liệu Thầy Đồ](docs/TAI-LIEU-DU-AN.md#10-bản-quyền-và-lưu-ý-pháp-lý) và [mục 10 tài liệu Lắc quẻ](docs/TAI-LIEU-LAC-QUE.md#10-bản-quyền-và-lưu-ý).
-- Game Thả đèn thu **họ tên và số điện thoại**: câu đồng ý hiện là bản tạm, cần FCM / pháp chế duyệt theo Nghị định 13/2023 trước khi chạy thật ([mục 10 tài liệu Thả đèn](docs/TAI-LIEU-THA-DEN.md#10-pháp-lý-và-việc-cần-làm-trước-khi-chạy-thật)). Âm thanh và hình vẽ của game này do code tự tạo.
+Chi tiết ở [mục 10 tài liệu Thầy Đồ](docs/TAI-LIEU-DU-AN.md#10-bản-quyền-và-lưu-ý-pháp-lý), [mục 10 tài liệu Lắc quẻ](docs/TAI-LIEU-LAC-QUE.md#10-bản-quyền-và-lưu-ý) và [mục 10 tài liệu Thả đèn](docs/TAI-LIEU-THA-DEN.md#10-pháp-lý-và-việc-cần-làm-trước-khi-chạy-thật).
