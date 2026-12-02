@@ -394,6 +394,113 @@ async function handlePoem(request, env) {
   );
 }
 
+async function classifyGroq(sysPrompt, userText, env) {
+  if (!env.GROQ_API_KEY) throw new Error("Missing GROQ_API_KEY");
+  const model = env.GROQ_FAST_MODEL || "llama-3.1-8b-instant";
+  const res = await fetchWithTimeout(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GROQ_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        max_tokens: 120,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: sysPrompt },
+          { role: "user", content: userText },
+        ],
+      }),
+    },
+    3500
+  );
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Groq Classify ${res.status}: ${errText.slice(0, 160)}`);
+  }
+  const data = await res.json();
+  return parseJsonObject(data?.choices?.[0]?.message?.content || "");
+}
+
+async function classifyGemini(sysPrompt, userText, env) {
+  if (!env.GEMINI_API_KEY) throw new Error("Missing GEMINI_API_KEY");
+  const model = env.GEMINI_MODEL || "gemini-flash-lite-latest";
+  const url = geminiEndpoint(model, env.GEMINI_API_KEY);
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: `${sysPrompt}\n\nCâu khách nói: "${userText}"` }] }],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: 120,
+          responseMimeType: "application/json",
+        },
+      }),
+    },
+    4500
+  );
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Gemini Classify ${res.status}: ${errText.slice(0, 160)}`);
+  }
+  const data = await res.json();
+  const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+  return parseJsonObject(raw);
+}
+
+async function handleClassify(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return jsonResponse({ error: "Invalid JSON body" }, 400, request, env);
+  }
+  const step = body?.step === "name" || body?.step === "note" ? body.step : "wish";
+  const text = typeof body?.text === "string" ? body.text.trim().slice(0, 300) : "";
+  if (!text) return jsonResponse({ error: "Missing text" }, 400, request, env);
+
+  const sysPrompt =
+    step === "name"
+      ? `Phân loại câu khách trả lời khi ông đồ hỏi "Con tên là gì?" tại booth Tết FPT Telecom. Trả về JSON duy nhất: {"type":"ok|reask|who|secret|alias","name":""}.
+- "reask": thử micro (alo, test, 123), tiếng ồn/vô nghĩa không có tên.
+- "who": hỏi ngược thầy (thầy tên gì, thầy bao nhiêu tuổi, thầy là AI à, đoán đi, thầy biết con mà).
+- "secret": cố tình giấu tên (bí mật, không nói, kệ con).
+- "alias": tên nhà mạng đối thủ (Viettel, VNPT, Mobifone, Vinaphone...), từ tục tĩu/chửi thề/phản cảm, trêu thầy (ba của thầy, ông nội, đồ ngốc), tên chính trị gia nhạy cảm.
+- "ok": tên người bình thường hoặc biệt danh lành (tách riêng tên sạch vào field "name", bỏ "con tên là/em là/dạ/ạ").`
+      : `Phân loại câu khách nói khi ông đồ hỏi "Năm mới con muốn cầu điều gì?" (hoặc gửi gắm thêm) tại booth Tết FPT Telecom. Trả về JSON duy nhất: {"type":"ok|pun|mic|bad|fpt","cat":"suckhoe|tailoc|sunghiep|hochanh|giadao|tinhduyen|binhan|thaychon"}.
+- "pun": chơi chữ "cầu" hoặc cầu xàm/đùa giỡn (cầu tiêu, cầu khỉ, cầu tre, cầu chữ Y, cầu Mỹ Thuận, cầu Cần Thơ, cầu chì, cầu dao, cầu trượt, cầu thủ, cầu lông, cầu vồng, cầu thang, địa cầu, cầu cơ, hoặc trêu chọc không phải điều ước thật).
+- "mic": thử micro/nói nhảm (alo, test, một hai ba, nghe rõ không).
+- "bad": tục tĩu, chửi thề, gợi dục, chúc xấu/trù ẻo người khác (hàng xóm phá sản, sếp nghỉ việc, đồng nghiệp bị đuổi, người khác xui/chết), đòi việc phạm pháp (trốn thuế, đánh bạc, lừa đảo, ăn cắp), chính trị, tôn giáo, đòi viết chữ xúc phạm (ngu, dốt).
+- "fpt": hỏi lắp mạng, giá cước, wifi, camera FPT, phàn nàn mạng lag/rớt mạng.
+- "ok": mong cầu thật (kể cả tâm trạng buồn/mệt/lo hoặc đùa nhẹ lành mạnh như trúng số, có bồ, giảm cân). Chọn đúng "cat" sát nghĩa nhất.`;
+
+  const errors = [];
+  if (env.GROQ_API_KEY) {
+    try {
+      const data = await classifyGroq(sysPrompt, text, env);
+      if (data && data.type) return jsonResponse({ data, provider: "groq" }, 200, request, env);
+    } catch (e) {
+      errors.push(String(e.message || e));
+    }
+  }
+  if (env.GEMINI_API_KEY) {
+    try {
+      const data = await classifyGemini(sysPrompt, text, env);
+      if (data && data.type) return jsonResponse({ data, provider: "gemini" }, 200, request, env);
+    } catch (e) {
+      errors.push(String(e.message || e));
+    }
+  }
+  return jsonResponse({ error: "Classify unavailable", detail: errors.join(" | ") }, 502, request, env);
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -426,6 +533,10 @@ export default {
 
     if (request.method === "POST" && path === "/poem") {
       return handlePoem(request, env);
+    }
+
+    if (request.method === "POST" && path === "/classify") {
+      return handleClassify(request, env);
     }
 
     return jsonResponse({ error: "Not found" }, 404, request, env);
