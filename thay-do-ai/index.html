@@ -462,7 +462,8 @@ async function cloudStart(){
  mrT=setTimeout(()=>micStop(false),9500);
 }
 const IS_CHROME=/Chrome|Edg|CriOS/i.test(navigator.userAgent)&&!/OPR/i.test(navigator.userAgent);
-const useBrowserMic=()=>!dict&&IS_CHROME&&!!SR&&!srOff;
+const STT_FORCE=new URLSearchParams(location.search).get("stt")||"";
+const useBrowserMic=()=>!dict&&STT_FORCE!=="cloud"&&IS_CHROME&&!!SR&&!srOff;
 function srStart(){
  rec=new SR();rec.lang="vi-VN";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
  rec.onstart=()=>{duck();onDictState({state:"listening"})};
@@ -517,7 +518,12 @@ function onDictPartial({text}){const l=$("micLive");if(l&&text){l.hidden=false;l
 function onDictFinal({text}){micBuf+=text;const l=$("micLive");if(l){l.hidden=false;l.textContent=micBuf.trim()}clearTimeout(micT);micT=setTimeout(micStop,850)}
 const cap=w=>w.split(/\s+/).filter(Boolean).map(x=>x[0].toLocaleUpperCase("vi")+x.slice(1)).join(" ");
 const stripAcc=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
-function nameFromSpeech(t){let n=t.toLowerCase().replace(/[,.!?]/g," ").replace(/(^|\s)(dạ|vâng|thưa thầy|ạ|nhé|thầy ơi)(?=\s|$)/g," ");n=n.replace(/^.*?(tên (là|của (con|em|tôi|cháu|mình)( là)?)?|tên (con|em|tôi|cháu|mình)( là)?|(con|em|tôi|cháu|mình) (tên( là)?|là))\s+/,"");return cap(n.trim()).slice(0,24)||cap(t).slice(0,24)}
+function nameFromSpeech(t){
+ let n=String(t||"").toLowerCase().replace(/[,.!?]/g," ").replace(/(^|\s)(dạ|vâng|thưa thầy|ạ|nhé|nha|thầy ơi)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+ n=n.replace(/^.*?(?:tên\s+(?:của\s+)?(?:con|em|tôi|cháu|mình)\s*(?:là\s+)?|(?:con|em|tôi|cháu|mình)\s+(?:tên\s*(?:là\s+)?|là\s+)|tên\s+(?:là\s+)?)/,"").trim();
+ n=n.replace(/^(?:con|em|tôi|cháu|mình)\s+(?=\S)/,"").trim();
+ return cap(n).slice(0,24)||cap(String(t||"").trim()).slice(0,24);
+}
 const CAT_KEYS=[
  ["suckhoe",/sức khỏe|sức khoẻ|khỏe|khoẻ|bệnh|ốm|đau|trường thọ|sống lâu|bình phục|thể thao|giảm cân|ăn ngon|ngủ yên/,/suc khoe|khoe manh|het benh|truong tho|song lau|binh phuc|giam can|an khang/],
  ["tailoc",/tài lộc|tiền|giàu|lộc|phát tài|làm ăn|kinh doanh|buôn bán|lương|thưởng|mua nhà|mua xe|trúng số|đắt hàng|bán đắt|doanh số|kpi|đầu tư|chứng khoán|trả nợ|sung túc|thịnh vượng|phát đạt/,/tai loc|nhieu tien|giau|phat tai|lam an|kinh doanh|buon ban|tang luong|mua nha|mua xe|trung so|dat hang|ban dat|doanh so|dau tu|chung khoan|tra no|thinh vuong|phat dat/],
