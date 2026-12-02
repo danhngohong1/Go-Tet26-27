@@ -501,6 +501,124 @@ async function handleClassify(request, env) {
   return jsonResponse({ error: "Classify unavailable", detail: errors.join(" | ") }, 502, request, env);
 }
 
+function escHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function handleShareUpload(request, env) {
+  if (!env.SHARE_BUCKET) {
+    return jsonResponse({ error: "R2 SHARE_BUCKET not configured" }, 503, request, env);
+  }
+  const ct = request.headers.get("Content-Type") || "";
+  if (!ct.includes("multipart/form-data")) {
+    return jsonResponse({ error: "Expected multipart/form-data" }, 400, request, env);
+  }
+  const form = await request.formData();
+  const img = form.get("image");
+  if (!img || typeof img === "string" || img.size === 0 || img.size > 5 * 1024 * 1024) {
+    return jsonResponse({ error: "Invalid image" }, 400, request, env);
+  }
+  const chu = String(form.get("chu") || "Như Ý").trim().slice(0, 30);
+  const name = String(form.get("name") || "bạn").trim().slice(0, 40);
+  const c1 = String(form.get("c1") || "").trim().slice(0, 80);
+  const c2 = String(form.get("c2") || "").trim().slice(0, 80);
+  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  const key = `share/${id}.jpg`;
+
+  await env.SHARE_BUCKET.put(key, await img.arrayBuffer(), {
+    httpMetadata: {
+      contentType: "image/jpeg",
+      cacheControl: "public, max-age=604800",
+    },
+    customMetadata: { chu, name, c1, c2 },
+  });
+
+  const origin = new URL(request.url).origin;
+  return jsonResponse(
+    {
+      id,
+      shareUrl: `${origin}/s/${id}`,
+      imageUrl: `${origin}/img/${id}.jpg`,
+    },
+    200,
+    request,
+    env
+  );
+}
+
+async function handleShareImage(id, env) {
+  if (!env.SHARE_BUCKET) return new Response("Not configured", { status: 503 });
+  const obj = await env.SHARE_BUCKET.get(`share/${id}.jpg`);
+  if (!obj) return new Response("Not found", { status: 404 });
+  return new Response(obj.body, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "public, max-age=604800, immutable",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
+async function handleSharePage(id, request, env) {
+  if (!env.SHARE_BUCKET) return new Response("Not configured", { status: 503 });
+  const head = await env.SHARE_BUCKET.head(`share/${id}.jpg`);
+  if (!head) return new Response("Not found", { status: 404 });
+  const meta = head.customMetadata || {};
+  const chu = meta.chu || "Như Ý";
+  const name = meta.name || "bạn";
+  const poem = [meta.c1, meta.c2].filter(Boolean).join(" / ");
+  const origin = new URL(request.url).origin;
+  const shareUrl = `${origin}/s/${id}`;
+  const imgUrl = `${origin}/img/${id}.jpg`;
+  const appUrl = env.APP_URL || "https://ongdo.fptelecom.io.vn";
+  const title = `Thầy Đồ AI FPT Telecom tặng chữ “${chu}” cho ${name} 🧧`;
+  const desc = `${poem ? `“${poem}” — ` : ""}Xin chữ đầu xuân Đinh Mùi 2027 cùng Thầy Đồ AI! #Ftel30 #Fpttelecom #dugudontet`;
+
+  const html = `<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(title)}</title>
+<meta property="og:type" content="website">
+<meta property="og:url" content="${escHtml(shareUrl)}">
+<meta property="og:title" content="${escHtml(title)}">
+<meta property="og:description" content="${escHtml(desc)}">
+<meta property="og:image" content="${escHtml(imgUrl)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1350">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escHtml(title)}">
+<meta name="twitter:description" content="${escHtml(desc)}">
+<meta name="twitter:image" content="${escHtml(imgUrl)}">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#5a0a0e;color:#fff6e5;font-family:system-ui,sans-serif;text-align:center;padding:20px}img{max-width:min(420px,90vw);border-radius:14px;box-shadow:0 14px 40px #0008}a{display:inline-block;margin-top:16px;padding:12px 24px;border-radius:999px;background:#f2c14e;color:#5a0a0e;font-weight:700;text-decoration:none}</style>
+</head>
+<body>
+<div>
+ <img src="${escHtml(imgUrl)}" alt="${escHtml(title)}">
+ <p style="margin:14px 0 4px;font-weight:700">${escHtml(title)}</p>
+ <p style="margin:0;opacity:.9;font-size:14px">#Ftel30 #Fpttelecom #dugudontet</p>
+ <a href="${escHtml(appUrl)}">Gặp Thầy Đồ AI xin chữ ngay</a>
+</div>
+<script>setTimeout(function(){location.replace(${JSON.stringify(appUrl)})},350);</script>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=3600",
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -519,6 +637,7 @@ export default {
             deepgram: Boolean(env.DEEPGRAM_API_KEY),
             groq: Boolean(env.GROQ_API_KEY),
             gemini: Boolean(env.GEMINI_API_KEY),
+            r2: Boolean(env.SHARE_BUCKET),
           },
         },
         200,
@@ -537,6 +656,17 @@ export default {
 
     if (request.method === "POST" && path === "/classify") {
       return handleClassify(request, env);
+    }
+
+    if (request.method === "POST" && path === "/share-img") {
+      return handleShareUpload(request, env);
+    }
+
+    if (request.method === "GET") {
+      const mImg = path.match(/^\/img\/([a-zA-Z0-9_-]{6,32})\.jpg$/);
+      if (mImg) return handleShareImage(mImg[1], env);
+      const mPage = path.match(/^\/s\/([a-zA-Z0-9_-]{6,32})$/);
+      if (mPage) return handleSharePage(mPage[1], request, env);
     }
 
     return jsonResponse({ error: "Not found" }, 404, request, env);

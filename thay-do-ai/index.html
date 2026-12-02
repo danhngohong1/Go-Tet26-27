@@ -967,24 +967,47 @@ async function shareSocial(platform,fromModal){
  if(!last)return;
  const caption=shareCaption();
  const pageUrl=location.origin&&location.origin!=="null"?location.origin+location.pathname:"https://ongdo.fptelecom.io.vn";
- const targetUrl=platform==="fb"
-  ?`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}&hashtag=${encodeURIComponent("#Ftel30")}&quote=${encodeURIComponent(caption)}`
-  :`https://www.threads.net/intent/post?text=${encodeURIComponent(caption+"\n"+pageUrl)}`;
- /* Mở tab đồng bộ ngay trong cú chạm để iOS Safari / Android Chrome không chặn popup */
- const win=window.open(targetUrl,"_blank","noopener,noreferrer");
+ /* Mở tab đồng bộ ngay trong cú chạm (không dùng noopener để còn điều hướng sau khi upload ảnh) */
+ const win=window.open("","_blank");
+ try{if(win&&win.document){win.document.title="Đang chuẩn bị ảnh chia sẻ…";win.document.body.innerHTML='<div style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#5a0a0e;color:#fff6e5;font-size:18px;padding:24px;text-align:center">🧧 Đang tải ảnh lên để gắn vào bài đăng…</div>'}}catch(e){}
  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(caption).catch(()=>{})}catch(e){}
- let c=fromModal?shotCanvas:null,name=fromModal?shotName:"";
- if(!c){c=await makeImage(last);name=`chu-${slug(last.chu)}.jpg`;shotCanvas=c;shotName=name}
- try{
-  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));
-  saveBlobBrowser(blob,name);
- }catch(e){}
- if(!win)location.href=targetUrl;
- const msg=platform==="fb"
-  ?`Đã lưu ảnh & sao chép sẵn ${SHARE_TAGS} — sang Facebook bấm Dán và chọn ảnh vừa tải là đăng ngay!`
-  :`Đã lưu ảnh & điền sẵn ${SHARE_TAGS} trên Threads — bạn chỉ cần chọn ảnh vừa tải là đăng ngay!`;
- if(fromModal)$("hint").textContent=msg;
- else ovLine(msg,true);
+ const setMsg=m=>{if(fromModal)$("hint").textContent=m;else ovLine(m,true)};
+ setMsg("Đang tạo link ảnh chia sẻ…");
+ let c=fromModal?shotCanvas:(shotCanvas&&shotCanvas._lastRef===last?shotCanvas:null);
+ let name=fromModal?shotName:`chu-${slug(last.chu)}.jpg`;
+ if(!c){c=await makeImage(last);c._lastRef=last;shotCanvas=c;shotName=name}
+ let blob=null;
+ try{blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.88))}catch(e){}
+ if(!c._shareUrl&&API_URL&&blob){
+  try{
+   const fd=new FormData();
+   fd.append("image",blob,name||"thay-do-ai.jpg");
+   fd.append("chu",last.chu||"");
+   fd.append("name",last.name||"");
+   fd.append("c1",last.c1||"");
+   fd.append("c2",last.c2||"");
+   const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),7000);
+   const r=await fetch(API_URL+"/share-img",{method:"POST",body:fd,signal:ctrl.signal});
+   clearTimeout(tm);
+   if(r.ok){const d=await r.json();if(d&&d.shareUrl)c._shareUrl=d.shareUrl}
+  }catch(e){}
+ }
+ const hasR2=!!c._shareUrl;
+ const shareLink=c._shareUrl||pageUrl;
+ const targetUrl=platform==="fb"
+  ?`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareLink)}&hashtag=${encodeURIComponent("#Ftel30")}&quote=${encodeURIComponent(caption)}`
+  :`https://www.threads.net/intent/post?text=${encodeURIComponent(caption+"\n"+shareLink)}`;
+ if(!hasR2&&blob){try{saveBlobBrowser(blob,name)}catch(e){}}
+ if(win&&!win.closed)win.location.href=targetUrl;
+ else location.href=targetUrl;
+ const msg=hasR2
+  ?(platform==="fb"
+   ?`Đã gắn ảnh vào bài Facebook & sao chép sẵn ${SHARE_TAGS} — sang Facebook bấm Dán để thêm đủ hashtag rồi Đăng nhé!`
+   :`Đã gắn ảnh & điền sẵn ${SHARE_TAGS} trên Threads — bạn bấm Đăng ngay nhé!`)
+  :(platform==="fb"
+   ?`Đã lưu ảnh & sao chép sẵn ${SHARE_TAGS} — sang Facebook bấm Dán và chọn ảnh vừa tải là đăng ngay!`
+   :`Đã lưu ảnh & điền sẵn ${SHARE_TAGS} trên Threads — bạn chỉ cần chọn ảnh vừa tải là đăng ngay!`);
+ setMsg(msg);
 }
 
 /* bộ đếm tại booth */
