@@ -510,8 +510,8 @@ function escHtml(s) {
 }
 
 async function handleShareUpload(request, env) {
-  if (!env.SHARE_BUCKET) {
-    return jsonResponse({ error: "R2 SHARE_BUCKET not configured" }, 503, request, env);
+  if (!env.SHARE_BUCKET && !env.SHARE_KV) {
+    return jsonResponse({ error: "SHARE_KV or SHARE_BUCKET not configured" }, 503, request, env);
   }
   const ct = request.headers.get("Content-Type") || "";
   if (!ct.includes("multipart/form-data")) {
@@ -528,14 +528,23 @@ async function handleShareUpload(request, env) {
   const c2 = String(form.get("c2") || "").trim().slice(0, 80);
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
   const key = `share/${id}.jpg`;
+  const buf = await img.arrayBuffer();
+  const meta = { chu, name, c1, c2 };
 
-  await env.SHARE_BUCKET.put(key, await img.arrayBuffer(), {
-    httpMetadata: {
-      contentType: "image/jpeg",
-      cacheControl: "public, max-age=604800",
-    },
-    customMetadata: { chu, name, c1, c2 },
-  });
+  if (env.SHARE_BUCKET) {
+    await env.SHARE_BUCKET.put(key, buf, {
+      httpMetadata: {
+        contentType: "image/jpeg",
+        cacheControl: "public, max-age=604800",
+      },
+      customMetadata: meta,
+    });
+  } else {
+    await env.SHARE_KV.put(key, buf, {
+      expirationTtl: 30 * 24 * 3600,
+      metadata: meta,
+    });
+  }
 
   const origin = new URL(request.url).origin;
   return jsonResponse(
@@ -551,10 +560,17 @@ async function handleShareUpload(request, env) {
 }
 
 async function handleShareImage(id, env) {
-  if (!env.SHARE_BUCKET) return new Response("Not configured", { status: 503 });
-  const obj = await env.SHARE_BUCKET.get(`share/${id}.jpg`);
-  if (!obj) return new Response("Not found", { status: 404 });
-  return new Response(obj.body, {
+  if (!env.SHARE_BUCKET && !env.SHARE_KV) return new Response("Not configured", { status: 503 });
+  const key = `share/${id}.jpg`;
+  let body = null;
+  if (env.SHARE_BUCKET) {
+    const obj = await env.SHARE_BUCKET.get(key);
+    if (obj) body = obj.body;
+  } else {
+    body = await env.SHARE_KV.get(key, { type: "arrayBuffer" });
+  }
+  if (!body) return new Response("Not found", { status: 404 });
+  return new Response(body, {
     status: 200,
     headers: {
       "Content-Type": "image/jpeg",
@@ -565,10 +581,17 @@ async function handleShareImage(id, env) {
 }
 
 async function handleSharePage(id, request, env) {
-  if (!env.SHARE_BUCKET) return new Response("Not configured", { status: 503 });
-  const head = await env.SHARE_BUCKET.head(`share/${id}.jpg`);
-  if (!head) return new Response("Not found", { status: 404 });
-  const meta = head.customMetadata || {};
+  if (!env.SHARE_BUCKET && !env.SHARE_KV) return new Response("Not configured", { status: 503 });
+  const key = `share/${id}.jpg`;
+  let meta = null;
+  if (env.SHARE_BUCKET) {
+    const head = await env.SHARE_BUCKET.head(key);
+    if (head) meta = head.customMetadata || {};
+  } else {
+    const res = await env.SHARE_KV.getWithMetadata(key, { type: "arrayBuffer" });
+    if (res && res.value) meta = res.metadata || {};
+  }
+  if (!meta) return new Response("Not found", { status: 404 });
   const chu = meta.chu || "Như Ý";
   const name = meta.name || "bạn";
   const poem = [meta.c1, meta.c2].filter(Boolean).join(" / ");
@@ -637,6 +660,7 @@ export default {
             deepgram: Boolean(env.DEEPGRAM_API_KEY),
             groq: Boolean(env.GROQ_API_KEY),
             gemini: Boolean(env.GEMINI_API_KEY),
+            kv: Boolean(env.SHARE_KV),
             r2: Boolean(env.SHARE_BUCKET),
           },
         },
