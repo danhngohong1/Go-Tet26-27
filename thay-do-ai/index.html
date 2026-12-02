@@ -934,11 +934,10 @@ async function shareSocial(platform,fromModal){
  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));
  const file=new File([blob],name||"thay-do-ai.jpg",{type:"image/jpeg"});
  try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(caption)}catch(e){}
- /* Trên điện thoại (iOS/Android): dùng Web Share API đính kèm trực tiếp file ảnh */
+ /* Trên điện thoại (iOS/Android): chỉ truyền files để intent là image/jpeg -> hiện đủ Facebook & Threads */
  if(navigator.canShare&&navigator.canShare({files:[file]})){
   try{
-   const isIOS=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-   await navigator.share(isIOS?{files:[file]}:{files:[file],title:"Thầy Đồ AI cho chữ – FPT Telecom",text:caption});
+   await navigator.share({files:[file]});
    const okMsg=`Đã đính kèm ảnh & chép sẵn ${SHARE_TAGS} — chọn Facebook / Threads rồi bấm Dán là đăng ngay!`;
    if(fromModal)$("hint").textContent=okMsg;else ovLine(okMsg,true);
    return;
