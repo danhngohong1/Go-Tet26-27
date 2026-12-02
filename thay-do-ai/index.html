@@ -518,38 +518,103 @@ function onDictPartial({text}){const l=$("micLive");if(l&&text){l.hidden=false;l
 function onDictFinal({text}){micBuf+=text;const l=$("micLive");if(l){l.hidden=false;l.textContent=micBuf.trim()}clearTimeout(micT);micT=setTimeout(micStop,850)}
 const cap=w=>w.split(/\s+/).filter(Boolean).map(x=>x[0].toLocaleUpperCase("vi")+x.slice(1)).join(" ");
 const stripAcc=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+const BAD_WORDS_RE=/\b(dit|du ma|du me|dm|dmm|dcm|vcl|vl|cc|cac|lon|buoi|deo|me may|bo may|cho de|oc cho|do ngoc|mat day|khon nan|suc vat|ngu dot)\b/i;
+const COMPETITOR_RE=/\b(viettel|vnpt|vinaphone|mobifone|vietnamobile|sctv|vtvcab)\b/i;
+const FPT_PROD_RE=/(lap mang|gia cuoc|goi cuoc|mang lag|rot mang|mang yeu|mang cham|camera|wifi|wi-fi|internet|truyen hinh fpt)/i;
+const MALICE_RE=/(pha san|bi duoi|nghi viec|chet di|bi bo|tron thue|an cap|lua dao|danh bac|viet chu ngu|chu ngu|chu dot|do toi|chinh tri|bau cu|dang phai|ton giao|so sanh dao)/i;
+const PUN_CAU_LIST=[
+ [/cau tieu|cau tom/,"Giời ơi, con định thử thầy đấy à? Cầu đó thì thầy chịu, con cầu thật để thầy cho chữ nào!"],
+ [/cau chu y/,"Giời ơi, con định thử thầy đấy à? Cầu chữ Y thì ở quận 8 rồi, con cầu thật để thầy cho chữ đi nào!"],
+ [/cau long bien/,"Giời ơi, thử thầy đấy à? Cầu Long Biên trăm tuổi rồi, con cầu điều gì cho con đi nào!"],
+ [/cau rong|cau vang/,"Giời ơi, con định thử thầy à? Cầu Rồng thì cuối tuần mới phun lửa, con cầu thật đi nào!"],
+ [/cau tre|cau khi|cau ca tra|cau binh trieu|cau sai gon|cau nhat tan|cau vuot|cau duong/,"Giời ơi, cầu đó thì đi cho khéo kẻo té con! Con cầu thật để thầy cho chữ nào!"],
+ [/cau thu/,"Giời ơi, con muốn đá bóng à? Thầy chỉ viết chữ thôi, con cầu thật đi nào!"],
+ [/cau long/,"Giời ơi, đánh cầu thì ra sân, xin chữ thì cầu thật đi con!"],
+ [/cau vong/,"Ồ, cầu vồng thì đẹp quá! Nhưng con cầu thật để thầy cho chữ nào?"],
+ [/cau thang/,"Giời ơi, thử thầy đấy à? Cầu thang thì leo từng bậc, con cầu thật đi nào!"],
+ [/dia cau|qua cau/,"Giời ơi, con định ôm cả trái đất à? Con cầu thật để thầy cho chữ nào!"],
+ [/cau ky/,"Giời ơi, cầu kỳ thì thầy chiều! Con cầu thật điều gì nào?"]
+];
+function findPunCau(t){
+ const u=stripAcc(t);
+ for(const [re,reply] of PUN_CAU_LIST)if(re.test(u))return reply;
+ return null;
+}
 function nameFromSpeech(t){
- let n=String(t||"").toLowerCase().replace(/[,.!?]/g," ").replace(/(^|\s)(dạ|vâng|thưa thầy|ạ|nhé|nha|thầy ơi)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
- n=n.replace(/^.*?(?:tên\s+(?:của\s+)?(?:con|em|tôi|cháu|mình)\s*(?:là\s+)?|(?:con|em|tôi|cháu|mình)\s+(?:tên\s*(?:là\s+)?|là\s+)|tên\s+(?:là\s+)?)/,"").trim();
+ let n=String(t||"").toLowerCase().replace(/[,.!?]/g," ").replace(/(^|\s)(dạ|vâng|thưa thầy|ạ|nhé|nha|nè|đi thầy|thầy ơi|yo|mc)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+ n=n.replace(/\b\d+\s*tuổi\b/g,"").replace(/(thầy viết lẹ.*|viết nhanh.*|giùm con.*)/g,"").trim();
+ n=n.replace(/^.*?(?:my\s+name\s+is\s+|gọi\s+(?:con|em|tôi|cháu|mình)\s+là\s+|(?:bé|bác|cô|chú|ông|bà)\s+tên\s*(?:là\s+)?|tên\s+(?:của\s+)?(?:con|em|tôi|cháu|mình)\s*(?:là\s+)?|(?:con|em|tôi|cháu|mình)\s+(?:cũng\s+)?(?:tên\s*(?:là\s+)?|là\s+)|tên\s+(?:là\s+)?)/,"").trim();
  n=n.replace(/^(?:con|em|tôi|cháu|mình)\s+(?=\S)/,"").trim();
- return cap(n).slice(0,24)||cap(String(t||"").trim()).slice(0,24);
+ let res=cap(n)||cap(String(t||"").trim());
+ if(res.length>24){const ws=res.split(/\s+/);res=ws.slice(-2).join(" ").slice(0,24)}
+ return res;
+}
+function guardName(raw){
+ const u=stripAcc(raw);
+ if(!u||/^(a lo|alo|test|mot hai ba|1 2 3|da|um|uh|o)$/.test(u))return {reask:"Thầy nghe chưa rõ, con nói to tên mình giúp thầy nhé?"};
+ if(/(thay ten gi|ten thay la gi|thay la ai|thay biet con ma|doan thu|doan di)/.test(u))return {reask:"Thầy là Thầy Đồ FPT, ngồi cho chữ mấy chục cái Tết rồi! Còn con tên gì nào?"};
+ if(/(bi mat|khong noi|khong thich noi|giau ten)/.test(u))return {alias:"Người Có Duyên",reply:"Bí mật à? Vậy thầy gọi con là Người Có Duyên nhé! Thế năm mới này, con đang muốn cầu điều gì?"};
+ if(COMPETITOR_RE.test(u))return {alias:"Bạn Trẻ Vui Tính",reply:"Ha ha, tên này thầy xin phép không ghi đâu! Thầy gọi con là Bạn Trẻ Vui Tính nhé. Thế năm mới này, con đang muốn cầu điều gì?"};
+ if(BAD_WORDS_RE.test(u)||/(ba cua thay|bo cua thay|ong noi|cha cua thay)/.test(u))return {alias:"Bạn Trẻ Vui Tính",reply:"Ha ha, câu này thầy xin phép không ghi lên liễn đâu! Thầy gọi con là Bạn Trẻ Vui Tính nhé. Thế năm mới này, con đang muốn cầu điều gì?"};
+ return {name:nameFromSpeech(raw)};
 }
 const CAT_KEYS=[
- ["suckhoe",/sức khỏe|sức khoẻ|khỏe|khoẻ|bệnh|ốm|đau|trường thọ|sống lâu|bình phục|thể thao|giảm cân|ăn ngon|ngủ yên/,/suc khoe|khoe manh|het benh|truong tho|song lau|binh phuc|giam can|an khang/],
- ["tailoc",/tài lộc|tiền|giàu|lộc|phát tài|làm ăn|kinh doanh|buôn bán|lương|thưởng|mua nhà|mua xe|trúng số|đắt hàng|bán đắt|doanh số|kpi|đầu tư|chứng khoán|trả nợ|sung túc|thịnh vượng|phát đạt/,/tai loc|nhieu tien|giau|phat tai|lam an|kinh doanh|buon ban|tang luong|mua nha|mua xe|trung so|dat hang|ban dat|doanh so|dau tu|chung khoan|tra no|thinh vuong|phat dat/],
- ["sunghiep",/sự nghiệp|công việc|việc làm|thăng tiến|công danh|thăng chức|xin việc|đổi việc|dự án|khởi nghiệp|startup|thành công|thành đạt|ổn định công việc|lên chức|đi làm/,/su nghiep|cong viec|viec lam|thang tien|cong danh|thang chuc|xin viec|doi viec|du an|khoi nghiep|thanh cong|thanh dat|len chuc/],
- ["hochanh",/học|thi|đỗ|đậu|đại học|điểm|tốt nghiệp|ra trường|học bổng|ielts|toeic|thạc sĩ|tiến sĩ|ôn thi|thi cử|bằng cấp|trí tuệ/,/hoc hanh|hoc gioi|thi do|thi dau|dai hoc|tot nghiep|ra truong|hoc bong|thac si|tien si|thi cu|do dat/],
- ["giadao",/gia đình|gia đạo|nhà cửa|bố mẹ|ba mẹ|cha mẹ|ông bà|con cái|vợ chồng|cả nhà|người thân|anh chị em|sum vầy|hòa thuận|sinh con|có em bé|hiếu/,/gia dinh|gia dao|bo me|ba me|cha me|ong ba|con cai|vo chong|ca nha|nguoi than|sum vay|hoa thuan|sinh con|co em be/],
- ["tinhduyen",/tình duyên|tình yêu|duyên|người yêu|yêu|cưới|lấy vợ|lấy chồng|crush|có bồ|thoát ế|hết ế|lập gia đình|hôn nhân|bạn gái|bạn trai|hạnh phúc lứa đôi/,/tinh duyen|tinh yeu|nguoi yeu|lay vo|lay chong|co bo|thoat e|het e|lap gia dinh|hon nhan|ban gai|ban trai|hanh phuc/],
- ["binhan",/bình an|an toàn|bình yên|yên ổn|may mắn|thuận lợi|suôn sẻ|xuôi gió|nhẹ lòng|bớt lo|an nhiên|vượt qua|tai qua nạn khỏi|mọi việc thuận/,/binh an|an toan|binh yen|yen on|may man|thuan loi|suon se|xuoi gio|nhe long|an nhien/]];
+ ["suckhoe",/sức khỏe|sức khoẻ|khỏe|khoẻ|bệnh|ốm|đau|trường thọ|sống lâu|bình phục|thể thao|giảm cân|giảm \d+ ký|ăn ngon|ngủ yên|ăn hoài không mập/,/suc khoe|khoe manh|het benh|truong tho|song lau|binh phuc|giam can|an khang|health/],
+ ["tailoc",/tài lộc|tiền|giàu|lộc|phát tài|làm ăn|kinh doanh|buôn bán|lương|thưởng|mua nhà|mua xe|trúng số|vietlott|vé số|độc đắc|đắt hàng|bán đắt|bán hàng|quán|tiệm|khai trương|lì xì|doanh số|kpi|đầu tư|chứng khoán|trả nợ|sung túc|thịnh vượng|phát đạt/,/tai loc|nhieu tien|giau|phat tai|lam an|kinh doanh|buon ban|tang luong|mua nha|mua xe|trung so|vietlott|ve so|dat hang|ban dat|khai truong|li xi|doanh so|dau tu|chung khoan|tra no|thinh vuong|phat dat|money/],
+ ["sunghiep",/sự nghiệp|công việc|việc làm|tìm việc|việc mới|phỏng vấn|thăng tiến|công danh|thăng chức|lên chức|trưởng phòng|quản lý|xin việc|đổi việc|dự án|khởi nghiệp|công ty|startup|thành công|thành đạt|sếp|leo rank|vô địch|lên xu hướng/,/su nghiep|cong viec|viec lam|tim viec|phong van|thang tien|cong danh|thang chuc|len chuc|truong phong|quan ly|xin viec|doi viec|du an|khoi nghiep|cong ty|thanh cong|thanh dat|leo rank|vo dich|job/],
+ ["hochanh",/học|thi|đỗ|đậu|đại học|điểm|tốt nghiệp|ra trường|học bổng|ielts|toeic|chứng chỉ|tiếng anh|thạc sĩ|tiến sĩ|ôn thi|thi cử|bằng cấp|trí tuệ|bài tập/,/hoc hanh|hoc gioi|thi do|thi dau|dai hoc|tot nghiep|ra truong|hoc bong|ielts|toeic|chung chi|tieng anh|thac si|tien si|thi cu|do dat|bai tap/],
+ ["giadao",/gia đình|gia đạo|nhà cửa|bố mẹ|ba mẹ|cha mẹ|mẹ con|ba con|ông bà|con cái|con cháu|vợ chồng|cả nhà|người thân|anh chị em|sum vầy|hòa thuận|sinh con|có em bé|hiếu/,/gia dinh|gia dao|bo me|ba me|cha me|ong ba|con cai|con chau|vo chong|ca nha|nguoi than|sum vay|hoa thuan|sinh con|co em be/],
+ ["tinhduyen",/tình duyên|tình yêu|duyên|người yêu|yêu|cưới|lấy vợ|lấy chồng|crush|bồ|thoát ế|hết ế|lập gia đình|hôn nhân|bạn gái|bạn trai|hạnh phúc lứa đôi/,/tinh duyen|tinh yeu|nguoi yeu|lay vo|lay chong|co bo|thoat e|het e|lap gia dinh|hon nhan|ban gai|ban trai|hanh phuc|love/],
+ ["binhan",/bình an|an toàn|bình yên|yên ổn|may mắn|thuận lợi|suôn sẻ|xuôi gió|nhẹ lòng|bớt lo|an nhiên|vượt qua|tai qua nạn khỏi|ngủ nướng|nghỉ tết/,/binh an|an toan|binh yen|yen on|may man|thuan loi|suon se|xuoi gio|nhe long|an nhien|luck/]];
 function catFromSpeech(t){const l=String(t||"").toLowerCase(),u=stripAcc(l);for(const [k,a,b] of CAT_KEYS)if(a.test(l)||b.test(u))return k;return "thaychon"}
+function explicitChuFromSpeech(t){
+ const l=String(t||"").toLowerCase();
+ if(!/(viết chữ|cho con chữ|xin chữ|chữ\s+\S+)/.test(l))return null;
+ for(const c of CHUS){
+  const re=new RegExp("(?:chữ\\s+)"+c[0].toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?:\\b|\\s|$|[,.!?])","i");
+  if(re.test(l))return c[0];
+ }
+ return null;
+}
 
 
 const CAT_SAY={suckhoe:"Sức khỏe là vàng, có sức khỏe là có tất cả.",tailoc:"Muốn phát tài à? Năm Mùi lộc nhiều lắm đấy con.",sunghiep:"Có chí thì nên. Công danh năm nay sẽ hanh thông.",hochanh:"Ham học thì thầy thương. Chữ này dành cho người chăm chỉ.",giadao:"Gia hòa vạn sự hưng. Nhà êm ấm thì việc gì cũng thuận.",tinhduyen:"Ồ, chuyện duyên phận à? Thầy giữ bí mật cho con.",binhan:"Bình an là phúc lớn nhất đấy con ạ.",thaychon:"Được, để thầy nhìn con rồi chọn chữ hợp nhất."};
 const ME_CAT={suckhoe:"Con cầu sức khỏe ạ.",tailoc:"Con cầu tài lộc ạ.",sunghiep:"Con cầu sự nghiệp hanh thông ạ.",hochanh:"Con cầu học hành tấn tới ạ.",giadao:"Con cầu gia đạo êm ấm ạ.",tinhduyen:"Con cầu tình duyên ạ.",binhan:"Con cầu bình an ạ.",thaychon:"Thầy chọn giúp con ạ."};
 
+function askNameAgain(){
+ askText("",60,t=>handleNameSpeech(t),null,t=>handleNameSpeech(t));
+}
+async function handleNameSpeech(raw){
+ const g=guardName(raw);
+ if(g.reask&&(state.nameTry||0)<1){
+  state.nameTry=(state.nameTry||0)+1;
+  me(raw);compose("");
+  await thay(g.reask,null,"greet");
+  askNameAgain();return;
+ }
+ if(g.alias){
+  state.name=g.alias;me(raw);compose("");
+  await thay(g.reply,state.name,"name_ok");
+  askWish();return;
+ }
+ const n=g.name||"Bạn Trẻ";
+ onName(n,raw);
+}
+function askWish(){
+ const c=compose(`${micBlock("Bấm để nói điều con cầu")}<div class="chips">${CATS.map(([k,l])=>`<button class="chip" type="button" data-k="${k}">${l}</button>`).join("")}</div>`);
+ c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{micStop(true);onCat(b.dataset.k)});
+ wireMic(c,t=>{const k=catFromSpeech(t);state.wishSaid=t;onCat(k,t)},true);
+}
 async function startChat(){
  hush();log.innerHTML="";state={};pulse("wave",2000);$("vStart").hidden=true;$("vChat").hidden=false;$("vChat").classList.add("fade");
  compose('<p class="wait">Thầy đang nhìn con…</p>');
  await thay("Chúc mừng năm mới! Thầy là ông đồ, ngồi cho chữ ở đây. Con tên là gì nào?",null,"greet");
- askText("",60,t=>onName(nameFromSpeech(t),t.length>24||/tên|là/i.test(t)?t:null),null,t=>onName(nameFromSpeech(t),t));armIdle();
+ askNameAgain();armIdle();
 }
 async function onName(n,said){
  state.name=n.slice(0,24);me(said?said:`Con tên ${state.name} ạ.`);compose("");
  await thay(`À, ${state.name}! Cái tên đẹp lắm. Thế năm mới này, con đang muốn cầu điều gì?`,state.name,"name_ok");
- const c=compose(`${micBlock("Bấm để nói điều con cầu")}<div class="chips">${CATS.map(([k,l])=>`<button class="chip" type="button" data-k="${k}">${l}</button>`).join("")}</div>`);
- c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{micStop(true);onCat(b.dataset.k)});
- wireMic(c,t=>{const k=catFromSpeech(t);state.wishSaid=t;onCat(k,t)},true);
+ askWish();
 }
 /* tâm trạng của khách: nhận ra khách buồn, mệt, lo… để thầy an ủi trước khi viết (hướng C) */
 const MOOD={"nang": {"n": 1, "text": ["Thầy nghe con nói mà thương lắm. Con không một mình đâu. Hãy kể với người thân, hay người con tin cậy nhé. Thầy viết cho con chữ An, mong lòng con yên lại."], "chu": [{"chu": "An", "c1": "Con ơi, con chẳng một mình", "c2": "Bên con vẫn có bao tình yêu thương"}], "chuc": "Thầy mong {n} nhớ rằng con không một mình. Có chuyện gì, hãy kể với người con tin cậy nhé."}, "om": {"n": 2, "text": ["Nghe con kể, thầy thương lắm. Thầy cầu cho con và người nhà sớm khỏe lại.", "Sức khỏe là quý nhất, con ạ. Thầy viết cho con một chữ, mong mọi người mau khỏe."], "chu": [{"chu": "Khang", "c1": "Mong con khỏe lại từng ngày", "c2": "Xuân về sức mới, đong đầy niềm vui"}, {"chu": "An Khang", "c1": "An khang đến với nhà mình", "c2": "Người thân khỏe mạnh, an bình quanh năm"}], "chuc": "Thầy chúc {n} và người nhà mau khỏe, năm mới an khang, ăn ngon ngủ yên."}, "tinh": {"n": 2, "text": ["Chuyện tình cảm làm lòng mình đau lắm, thầy biết. Duyên lành sẽ đến đúng lúc thôi con.", "Người đi thì để người đi, mình giữ lòng mình cho ấm. Thầy viết cho con một chữ nhé."], "chu": [{"chu": "Tâm", "c1": "Người đi để lại khoảng trời", "c2": "Lòng con rộng mở, đón lời yêu thương"}, {"chu": "Duyên", "c1": "Duyên lành chẳng ở đâu xa", "c2": "Xuân về gõ cửa, ghé qua hiên nhà"}, {"chu": "Hạnh Phúc", "c1": "Thương mình trước đã con ơi", "c2": "Rồi người thương sẽ tới nơi bên mình"}], "chuc": "Thầy chúc {n} lòng sớm nhẹ, năm mới gặp được người thương mình thật lòng."}, "xui": {"n": 2, "text": ["Năm cũ chưa thuận thì năm mới sẽ khác. Qua cơn mưa, trời lại sáng con ạ.", "Vấp một lần là để đi vững hơn. Thầy tin năm nay con sẽ đứng dậy, đi tiếp."], "chu": [{"chu": "Thuận", "c1": "Qua cơn mưa gió phong ba", "c2": "Năm nay trời sáng, mở ra lối về"}, {"chu": "Chí", "c1": "Ngã rồi lại đứng lên thôi", "c2": "Chí bền như núi, đất trời cũng thương"}, {"chu": "Bình An", "c1": "Năm cũ khép lại muộn phiền", "c2": "Năm mới bình yên, vững thuyền ra khơi"}], "chuc": "Thầy chúc {n} năm mới đổi vận, việc gì cũng hanh thông, may mắn theo về."}, "met": {"n": 2, "text": ["Năm qua con vất vả nhiều rồi. Năm nay nhớ thương mình hơn một chút nhé.", "Gánh nặng thì đặt xuống một lúc cũng được, con ạ. Thầy viết cho con chữ để lòng thảnh thơi."], "chu": [{"chu": "An", "c1": "Nghỉ ngơi một chút cho lòng", "c2": "Năm nay thong thả, việc xong nhẹ nhàng"}, {"chu": "Nhẫn", "c1": "Đường dài đi chậm mà xa", "c2": "Bình tâm từng bước, vượt qua mọi điều"}, {"chu": "Khang", "c1": "Thân khang thì trí mới minh", "c2": "Năm nay nhớ giữ sức mình con nha"}], "chuc": "Thầy chúc {n} năm mới bớt lo toan, ăn ngon ngủ yên, làm việc gì cũng nhẹ nhàng."}, "lo": {"n": 2, "text": ["Thầy nghe rồi. Đừng lo quá con nhé, việc gì đến rồi sẽ có cách.", "Lo thì nhiều, mà việc thì từng bước một. Con cứ bình tâm, thầy viết cho con chữ an lòng."], "chu": [{"chu": "Bình An", "c1": "Lo âu gác lại một bên", "c2": "Lòng an thì mọi việc nên tự thành"}, {"chu": "An", "c1": "Bình tâm như mặt hồ thu", "c2": "Gió qua chẳng gợn, sương mù cũng tan"}, {"chu": "Thuận", "c1": "Việc gì đến sẽ có đường", "c2": "Thuận buồm xuôi gió, con thương lấy mình"}], "chuc": "Thầy chúc {n} năm mới bình tâm, mọi việc rồi sẽ đâu vào đấy."}, "buon": {"n": 2, "text": ["Ừ, thầy nghe rồi. Buồn thì cứ buồn một chút, rồi xuân về, lòng con sẽ nhẹ thôi.", "Thầy hiểu mà. Ai cũng có lúc buồn, con ạ. Để thầy viết cho con một chữ, cho lòng ấm lại."], "chu": [{"chu": "An", "c1": "Buồn rồi sẽ hóa niềm vui", "c2": "Xuân sang gió ấm đẩy lùi ưu phiền"}, {"chu": "Tâm", "c1": "Lòng con như nước trong veo", "c2": "Muộn phiền rồi cũng trôi theo dòng đời"}, {"chu": "Hạnh Phúc", "c1": "Thương mình một chút con ơi", "c2": "Niềm vui nhỏ nhặt khắp nơi đợi chờ"}], "chuc": "Thầy chúc {n} sớm vui trở lại, năm mới có thật nhiều người thương ở bên."}};
@@ -557,33 +622,79 @@ const MOOD_KEYS=[
  ["nang",/muốn chết|không muốn sống|chẳng muốn sống|không thiết sống|tự tử|tự sát|chán sống|muốn biến mất|kết thúc tất cả/,/muon chet|khong muon song|khong thiet song|tu sat|chan song|muon bien mat/],
  ["om",/nằm viện|nhập viện|phẫu thuật|ung thư|đau ốm|bị bệnh|bệnh nặng|đang ốm|bị ốm|ốm quá|ốm nặng/,/nam vien|nhap vien|phau thuat|ung thu|benh nang|dang om|bi om/],
  ["tinh",/thất tình|chia tay|bị bỏ|người yêu bỏ|bồ bỏ|cắm sừng|đơn phương|ly hôn|tan vỡ/,/that tinh|chia tay|cam sung|don phuong|ly hon/],
- ["xui",/xui|đen đủi|thất bại|thi trượt|bị trượt|rớt|thất nghiệp|mất việc|đuổi việc|phá sản|thua lỗ|nợ nần|mắc nợ|kẹt tiền|hết tiền|vận đen|không may/,/xui|den dui|that bai|that nghiep|mat viec|duoi viec|pha san|ket tien|het tien|van den/],
- ["met",/mệt|áp lực|stress|căng thẳng|kiệt sức|quá tải|deadline|ngộp|đuối|burnout|overthinking|bận quá/,/met moi|met qua|\bmet\b|ap luc|stress|cang thang|kiet suc|qua tai|deadline|burnout|overthinking/],
- ["lo",/lo lắng|lo âu|lo quá|bất an|hoang mang|mông lung|bế tắc|sợ|hồi hộp|rối quá/,/lo lang|lo au|lo qua|bat an|hoang mang|mong lung|be tac/],
- ["buon",/buồn|chán|cô đơn|tủi|khóc|không vui|tụt mood|nhớ nhà|trống trải|u sầu|đau lòng|tổn thương|thất vọng|đang suy|suy quá|bị suy/,/\bbuon\b|chan qua|chan nan|chan doi|co don|khong vui|tut mood|nho nha|that vong|ton thuong|dau long/]];
-function moodOf(t){if(!t)return null;const l=t.toLowerCase(),u=l.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+ ["xui",/xui|đen đủi|thất bại|thi trượt|bị trượt|rớt|thất nghiệp|mất việc|đuổi việc|phá sản|thua lỗ|nợ nần|mắc nợ|nợ nhiều|kẹt tiền|hết tiền|vận đen|không may/,/xui|den dui|that bai|that nghiep|mat viec|duoi viec|pha san|no nhieu|ket tien|het tien|van den/],
+ ["met",/mệt|áp lực|stress|căng thẳng|kiệt sức|quá tải|ngộp|đuối|burnout|overthinking|bận quá/,/met moi|met qua|\bmet\b|ap luc|stress|cang thang|kiet suc|qua tai|burnout|overthinking/],
+ ["lo",/lo lắng|lo âu|lo quá|\blo cho\b|bất an|hoang mang|mông lung|bế tắc|sợ|hồi hộp|rối quá/,/lo lang|lo au|lo qua|\blo cho\b|bat an|hoang mang|mong lung|be tac/],
+ ["buon",/buồn|chán|cô đơn|tủi|khóc|không vui|tụt mood|nhớ nhà|xa nhà|không về quê|trống trải|u sầu|đau lòng|tổn thương|thất vọng|đang suy|suy quá|bị suy/,/\bbuon\b|chan qua|chan nan|chan doi|co don|khong vui|tut mood|nho nha|xa nha|khong ve que|that vong|ton thuong|dau long/]];
+function moodOf(t){if(!t)return null;const l=t.toLowerCase(),u=stripAcc(l);
  if(/buôn bán|buon ban/.test(l+" "+u)&&!/buồn/.test(l))return null;
+ if(FPT_PROD_RE.test(u)||MALICE_RE.test(u)||/(xem boi|xem tuoi|tuoi .* co xui|nam nay co xui)/.test(u))return null;
  for(const [k,a,b] of MOOD_KEYS)if(a.test(l)||b.test(u))return k;return null}
 let moodTurn=0;
 function moodLine(m,hoi){const d=MOOD[m];const i=(moodTurn++)%d.n;const t=d.text[i]+(hoi?" Con còn muốn cầu thêm gì không?":"");return {t,key:(hoi?"comf_":"comfn_")+m+"_"+i}}
 function hotlineCard(){const b=bubble("thay","");b.querySelector("p").innerHTML='Nếu con cần người lắng nghe: <b>Đường dây nóng Ngày Mai 096 306 1414</b> (13:00–20:30, thứ Tư đến Chủ nhật). Khi khẩn cấp, gọi <b>115</b>.'}
 function fromMood(m,name){const d=MOOD[m];let pool=d.chu;let e=pick(pool);if(e.chu===lastChu&&pool.length>1)e=pool.find(x=>x.chu!==lastChu);return {chu:e.chu,c1:e.c1,c2:e.c2,wish:d.chuc.replace("{n}",name)}}
 async function onCat(k,said){
+ const u=stripAcc(said||"");
+ /* 1. Thử micro / nói nhảm -> hỏi lại 1 lần */
+ if(said&&/^(a lo|alo|test|mot hai ba|1 2 3|kiem tra micro)$/.test(u)&&(state.trollWish||0)<1){
+  state.trollWish=(state.trollWish||0)+1;me(said);compose("");
+  await thay("Thầy nghe rõ rồi! Thế năm mới con muốn cầu điều gì nào?",null,"cat_thaychon");
+  askWish();return;
+ }
+ /* 2. Chơi chữ "cầu tiêu / cầu tre / cầu chữ Y / cầu khỉ..." (C81-C92) */
+ const pun=said?findPunCau(said):null;
+ if(pun){
+  me(said);compose("");
+  if((state.trollWish||0)<1){
+   state.trollWish=1;state.wishSaid="";
+   await thay(pun,null,"cat_thaychon");
+   askWish();return;
+  }
+  state.cat="binhan";state.forceChu="Tâm";state.wishSaid="Khách đùa vui chơi chữ, thầy tặng chữ Tâm chúc năm mới tâm tịnh, an vui, lòng nhẹ nhàng.";
+  await thay("Thôi được, con cầu xàm thì thầy cho chữ Tâm, chúc con năm mới tâm còn tịnh hơn nhé!",null,"note_ok");
+  compose('<p class="wait">Thầy đang mài mực, hạ bút…</p>');
+  write();return;
+ }
+ /* 3. Câu tục / chúc xấu / phạm pháp / chính trị / tôn giáo (C51-C57, C80) */
+ if(said&&(BAD_WORDS_RE.test(u)||MALICE_RE.test(u))){
+  me(said);compose("");
+  state.cat="binhan";state.forceChu=/ngu|dot/.test(u)?"Trí":/thue|cap|lua|bac/.test(u)?"Tín":"Tâm";
+  state.wishSaid="Thầy viết chữ lành, chúc năm mới bình an, tâm tịnh, mọi điều tốt đẹp.";
+  await thay("Thầy chỉ viết chữ lành thôi con! Để thầy chọn cho con một chữ thật đẹp. Con còn muốn cầu thêm gì không?",null,"cat_binhan");
+  askText("",80,onNote,"Dạ không ạ, thầy viết giúp con");return;
+ }
+ /* 4. Hỏi sản phẩm / phàn nàn mạng FPT (C27, C67-C70) */
+ if(said&&FPT_PROD_RE.test(u)){
+  me(said);compose("");
+  state.cat="binhan";state.forceChu=/camera/.test(u)?"An":"Thuận";
+  state.wishSaid="Chúc năm mới mạng mượt, mọi việc hanh thông, thông suốt.";
+  await thay("Chuyện mạng và thiết bị thì các bạn FPT ở quầy bên cạnh rành hơn thầy nhiều, con ghé hỏi nhé! Còn thầy viết chữ cho năm mới hanh thông. Con còn muốn cầu thêm gì không?",null,"cat_binhan");
+  askText("",80,onNote,"Dạ không ạ, thầy viết giúp con");return;
+ }
  state.cat=k;me(said||ME_CAT[k]);compose("");
+ const exp=explicitChuFromSpeech(said);if(exp)state.forceChu=exp;
  const m=moodOf(said);
  if(m){state.mood=m;
   if(m==="nang"){const L=moodLine(m,false);await thay(L.t,null,L.key);hotlineCard();state.note=said;compose('<p class="wait">Thầy đang mài mực, hạ bút…</p>');await wait(1200);write();return}
   const L=moodLine(m,true);await thay(L.t,null,L.key)}
  else await thay(CAT_SAY[k]+" Con còn muốn cầu thêm gì không?",null,"cat_"+k);
- askText("Ví dụ: cầu cho bố mẹ mạnh khỏe, thi đỗ đại học…",80,onNote,"Dạ không ạ, thầy viết giúp con");
+ askText("",80,onNote,"Dạ không ạ, thầy viết giúp con");
 }
 async function onNote(t){
- state.note=[state.wishSaid,t].filter(Boolean).join(". ").slice(0,160);me(t||"Dạ không ạ, thầy viết giúp con.");compose('<p class="wait">Thầy đang mài mực, hạ bút…</p>');
- if(state.cat==="thaychon"&&t){const nc=catFromSpeech(t);if(nc!=="thaychon")state.cat=nc}
- const m=moodOf(t);
- if(m){const L=moodLine(m,false);await thay(L.t,null,L.key);if(m==="nang")hotlineCard()}
- if(m&&(!state.mood||m==="nang"||state.mood!=="nang"))state.mood=m;
- await thay("Được rồi. Con chờ thầy một chút... thầy mài mực, hạ bút đây.",null,"note_ok");
+ const u=stripAcc(t||"");
+ const badNote=t&&(BAD_WORDS_RE.test(u)||MALICE_RE.test(u)||!!findPunCau(t));
+ const cleanNote=badNote?"":t;
+ state.note=[state.wishSaid,cleanNote].filter(Boolean).join(". ").slice(0,320);
+ me(t||"Dạ không ạ, thầy viết giúp con.");compose('<p class="wait">Thầy đang mài mực, hạ bút…</p>');
+ if(cleanNote){
+  const exp=explicitChuFromSpeech(cleanNote);if(exp)state.forceChu=exp;
+  if(/(thôi|đổi|à mà)/i.test(cleanNote)||state.cat==="thaychon"){const nc=catFromSpeech(cleanNote);if(nc!=="thaychon")state.cat=nc}
+  const m=moodOf(cleanNote);
+  if(m){const L=moodLine(m,false);await thay(L.t,null,L.key);if(m==="nang")hotlineCard()}
+  if(m&&(!state.mood||m==="nang"||state.mood!=="nang"))state.mood=m;
+ }
+ await thay(badNote?"Liễn của thầy chỉ ghi lời lành thôi con! Con chờ thầy hạ bút nhé.":"Được rồi. Con chờ thầy một chút... thầy mài mực, hạ bút đây.",null,"note_ok");
  write();
 }
 
@@ -592,7 +703,10 @@ async function write(){
  const {name,cat,note}=state;
  TH.classList.remove("inked","give");pulse("write",2800);void TH.getBoundingClientRect();TH.classList.add("inked");
  const [ai]=await Promise.all([fromAI(cat,name,note||""),wait(2900)]);
- const res=ai||(state.mood?fromMood(state.mood,name):fromLib(cat,name));res.name=name;if(chuIdx(res.chu)<0)Object.assign(res,fromLib(cat,name));res.y=CHUS[chuIdx(res.chu)][2];last=res;lastChu=res.chu;
+ const res=ai||(state.mood?fromMood(state.mood,name):fromLib(cat,name));res.name=name;
+ if(state.forceChu&&chuIdx(state.forceChu)>=0)res.chu=state.forceChu;
+ if(chuIdx(res.chu)<0)Object.assign(res,fromLib(cat,name));
+ res.y=CHUS[chuIdx(res.chu)][2];last=res;lastChu=res.chu;
  fillLien(res);
  if(state.mood!=="nang")await chucTet();
  await thay(`Xong rồi! Chữ “${res.chu}”, thầy viết tặng riêng con. Con cầm lấy nhé!`,`“${res.chu}”`,"give_"+chuIdx(res.chu));
@@ -671,9 +785,11 @@ async function fromAI(cat,name,note){
  if(!sample&&!API_URL)return null;
  const label=CATS.find(c=>c[0]===cat)[1];
  const catPool=CHUS.filter(c=>c[1]===cat).map(c=>c[0]);
- const useLocked=cat!=="thaychon"&&!state.mood&&catPool.length>0;
+ const useLocked=(!!state.forceChu)||(cat!=="thaychon"&&!state.mood&&catPool.length>0);
  const grouped=CATS.map(([k,l])=>`${l}: ${CHUS.filter(c=>c[1]===k).map(c=>c[0]).join(", ")}`).join(" | ");
- const allowedText=useLocked
+ const allowedText=state.forceChu
+  ?`BẮT BUỘC dùng đúng chữ "${state.forceChu}" (không đổi sang chữ khác) và viết thơ lục bát + lời chúc gắn với chữ "${state.forceChu}".`
+  :useLocked
   ?`BẮT BUỘC chọn đúng MỘT chữ nguyên văn trong nhóm "${label}" sau: ${catPool.join(", ")}${lastChu&&catPool.length>1?` (khác chữ "${lastChu}")`:""}. KHÔNG được chọn chữ ngoài danh sách này.`
   :`Chọn MỘT chữ nguyên văn trong danh sách theo nhóm sau sao cho KHỚP NHẤT với lời cầu nguyện của khách: ${grouped}${lastChu?`. Chọn chữ khác "${lastChu}"`:""}.`;
  const prompt=`Bạn là "Thầy Đồ AI" ở gian hàng Tết, cho chữ thư pháp đầu năm Xuân Đinh Mùi 2027.
@@ -696,8 +812,8 @@ Chỉ trả về JSON đúng dạng: {"chu":"","y_nghia":"","cau1":"","cau2":"",
    if(!r.ok)throw new Error("Poem "+r.status);
    const j=await r.json();v=j&&j.data;
   }
-  let chu=normalizeChu(v&&v.chu,cat);
-  if(useLocked&&chu&&!catPool.includes(chu))chu=pick(catPool.filter(x=>x!==lastChu))||catPool[0];
+  let chu=state.forceChu||normalizeChu(v&&v.chu,cat);
+  if(!state.forceChu&&useLocked&&chu&&!catPool.includes(chu))chu=pick(catPool.filter(x=>x!==lastChu))||catPool[0];
   const y=clean(v&&v.y_nghia,200),c1=clean(v&&v.cau1,60),c2=clean(v&&v.cau2,70),wish=clean(v&&v.loi_chuc,260);
   if(!chu||!c1||!c2)return null;
   return {chu,y:y||"",c1,c2,wish:wish||pick(WISH).replace("{n}",name)};
