@@ -214,13 +214,17 @@ function tubeSVG(id){
  xs.forEach((x,i)=>{const h=118+((i*37)%30);sticks+=`<g class="stk"><rect x="${x}" y="${150-h+60}" width="9" height="${h}" rx="3" fill="#e2b56b" stroke="#a8742c"/><rect x="${x}" y="${150-h+60}" width="9" height="16" rx="3" fill="#c4161c"/></g>`});
  return `<svg viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg">
  <defs><linearGradient id="tb${id}" x1="0" x2="1"><stop offset="0" stop-color="#6e0a10"/><stop offset=".35" stop-color="#d0222a"/><stop offset=".6" stop-color="#b3121b"/><stop offset="1" stop-color="#5a070c"/></linearGradient>
- <linearGradient id="gd${id}" x1="0" x2="1"><stop offset="0" stop-color="#a97416"/><stop offset=".45" stop-color="#ffe7a0"/><stop offset="1" stop-color="#a97416"/></linearGradient></defs>
+ <linearGradient id="gd${id}" x1="0" x2="1"><stop offset="0" stop-color="#a97416"/><stop offset=".45" stop-color="#ffe7a0"/><stop offset="1" stop-color="#a97416"/></linearGradient><clipPath id="mo${id}"><path d="M-60 -200 H260 V112 H148 A48 11 0 0 1 52 112 H-60 Z"/></clipPath></defs>
  <ellipse cx="100" cy="308" rx="70" ry="9" fill="#000" opacity=".35"/>
  <g class="tb" style="transform-origin:100px 300px">
+ <ellipse cx="100" cy="112" rx="48" ry="11" fill="#2a0306"/>
+ <path d="M52 112 A48 11 0 0 1 148 112" fill="none" stroke="url(#gd${id})" stroke-width="4"/>
+ <g clip-path="url(#mo${id})">
  <g class="hero"><rect x="95" y="40" width="11" height="150" rx="3" fill="#f0c77e" stroke="#a8742c"/><rect x="95" y="40" width="11" height="20" rx="3" fill="#c4161c"/></g>
  ${sticks}
- <path d="M52 112 L148 112 L142 296 Q100 306 58 296 Z" fill="url(#tb${id})" stroke="#3d0508" stroke-width="2"/>
- <ellipse cx="100" cy="112" rx="48" ry="11" fill="#4a070b" stroke="url(#gd${id})" stroke-width="4"/>
+ </g>
+ <path d="M52 112 A48 11 0 0 0 148 112 L142 296 Q100 306 58 296 Z" fill="url(#tb${id})" stroke="#3d0508" stroke-width="2"/>
+ <path d="M52 112 A48 11 0 0 0 148 112" fill="none" stroke="url(#gd${id})" stroke-width="4" stroke-linecap="round"/>
  <path d="M54 140 L146 140 L145.4 152 L54.6 152Z" fill="url(#gd${id})"/><path d="M57.6 268 L142.4 268 L141.8 280 L58.2 280Z" fill="url(#gd${id})"/>
  <circle cx="100" cy="210" r="30" fill="#7a0b11" stroke="url(#gd${id})" stroke-width="3"/>
  <text x="100" y="224" text-anchor="middle" font-family="Giao Long, cursive" font-size="40" fill="#ffdf8a">Quẻ</text>
