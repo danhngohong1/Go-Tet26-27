@@ -461,20 +461,30 @@ async function cloudStart(){
  setMicUi(true,"Thầy đang nghe… bấm để dừng","Con nói đi, thầy nghe…");
  mrT=setTimeout(()=>micStop(false),9500);
 }
+const IS_CHROME=/Chrome|Edg|CriOS/i.test(navigator.userAgent)&&!/OPR/i.test(navigator.userAgent);
+const useBrowserMic=()=>!dict&&IS_CHROME&&!!SR&&!srOff;
 function srStart(){
  rec=new SR();rec.lang="vi-VN";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
- rec.onstart=()=>onDictState({state:"listening"});
+ rec.onstart=()=>{duck();onDictState({state:"listening"})};
  rec.onresult=e=>{let fin="",part="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}if(fin)onDictFinal({text:(micBuf?" ":"")+fin});onDictPartial({text:part})};
- rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"){srOff=true;micMsg(touch?KB_HINT:"Trình duyệt chưa cho dùng micro. Con gõ chữ giúp thầy nhé.",true)}};
- rec.onend=()=>{rec=null;onDictState({state:"idle",reason:"stopped"})};
- try{rec.start()}catch(e){srOff=true;micMsg(KB_HINT,true)}
+ rec.onerror=e=>{
+  const code=e&&e.error;
+  if(code==="not-allowed"||code==="audio-capture"){srOff=true;micMsg("Trình duyệt chưa cho dùng micro. Con bật quyền micro rồi bấm lại nhé.",false);return}
+  if(code==="network"||code==="service-not-allowed"||code==="language-not-supported"){
+   srOff=true;
+   if(useCloudMic()){rec=null;duck();cloudStart();return}
+   micMsg("Mạng chưa ổn định, con bấm nút micro nói lại nhé.",false);
+  }
+ };
+ rec.onend=()=>{rec=null;duck();onDictState({state:"idle",reason:"stopped"})};
+ try{rec.start()}catch(e){srOff=true;if(useCloudMic())cloudStart();else micMsg("Chưa mở được micro. Con bấm lại nhé.",false)}
 }
 const micActive=()=>dict?dict.active():(!!mr||mrBusy||!!rec);
 function micStop(cancel){
  clearTimeout(micT);clearTimeout(mrT);
  if(dict){if(cancel)micCb=null;dict.stop()}
  else if(mr){mrCancel=!!cancel;if(cancel)micCb=null;try{if(mr.state!=="inactive")mr.stop()}catch(e){}if(cancel){mrBusy=false;cloudCleanup()}}
- else if(rec){if(cancel)micCb=null;rec.stop()}
+ else if(rec){if(cancel)micCb=null;try{rec.stop()}catch(e){}duck()}
 }
 function wireMic(c,cb,auto){
  const b=c.querySelector("#mic");if(!b)return;
@@ -485,6 +495,7 @@ function wireMic(c,cb,auto){
    dict.start({language:"vi"}).catch(e=>{const m={not_granted:"Máy chưa cho phép dùng micro. Con bật quyền micro rồi bấm lại nhé.",unavailable:"Máy này chưa nghe được tiếng Việt.",no_gesture:"Con bấm nút micro để nói với thầy nhé.",dismissed:"Con bấm nút micro và chọn Cho phép nhé."}[e&&e.code];if(m)micMsg(m,false)});
    return;
   }
+  if(useBrowserMic()){srStart();return}
   if(useCloudMic()){cloudStart();return}
   if(SR&&!srOff){srStart();return}
   micMsg("Trình duyệt chưa hỗ trợ micro. Con mở bằng Chrome hoặc Safari (HTTPS) nhé.",false);
@@ -503,11 +514,19 @@ function onDictState({state,reason}){
  if(state==="idle"){clearTimeout(micT);const t=micBuf.trim().replace(/[.。]+$/,"");micBuf="";if(t&&micCb){const cb=micCb;micCb=null;cb(t)}else if(reason==="unavailable")micMsg("Máy này chưa nghe được tiếng Việt.",false)}
 }
 function onDictPartial({text}){const l=$("micLive");if(l&&text){l.hidden=false;l.textContent=(micBuf+text).trim()}}
-function onDictFinal({text}){micBuf+=text;const l=$("micLive");if(l){l.hidden=false;l.textContent=micBuf.trim()}clearTimeout(micT);micT=setTimeout(micStop,1400)}
+function onDictFinal({text}){micBuf+=text;const l=$("micLive");if(l){l.hidden=false;l.textContent=micBuf.trim()}clearTimeout(micT);micT=setTimeout(micStop,850)}
 const cap=w=>w.split(/\s+/).filter(Boolean).map(x=>x[0].toLocaleUpperCase("vi")+x.slice(1)).join(" ");
+const stripAcc=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
 function nameFromSpeech(t){let n=t.toLowerCase().replace(/[,.!?]/g," ").replace(/(^|\s)(dạ|vâng|thưa thầy|ạ|nhé|thầy ơi)(?=\s|$)/g," ");n=n.replace(/^.*?(tên (là|của (con|em|tôi|cháu|mình)( là)?)?|tên (con|em|tôi|cháu|mình)( là)?|(con|em|tôi|cháu|mình) (tên( là)?|là))\s+/,"");return cap(n.trim()).slice(0,24)||cap(t).slice(0,24)}
-const CAT_KEYS=[["suckhoe",/sức khỏe|sức khoẻ|khỏe|khoẻ|bệnh|ốm/],["tailoc",/tài lộc|tiền|giàu|lộc|phát tài|làm ăn|kinh doanh|buôn bán|lương|thưởng/],["sunghiep",/sự nghiệp|công việc|việc làm|thăng tiến|công danh|thăng chức|xin việc/],["hochanh",/học|thi|đỗ|đậu|đại học|điểm/],["giadao",/gia đình|gia đạo|nhà cửa|bố mẹ|ba mẹ|con cái|vợ chồng|cả nhà/],["tinhduyen",/tình|duyên|người yêu|yêu|cưới|lấy vợ|lấy chồng|crush/],["binhan",/bình an|an toàn|bình yên|yên ổn|may mắn|thuận lợi/]];
-function catFromSpeech(t){const l=t.toLowerCase();for(const [k,r] of CAT_KEYS)if(r.test(l))return k;return "thaychon"}
+const CAT_KEYS=[
+ ["suckhoe",/sức khỏe|sức khoẻ|khỏe|khoẻ|bệnh|ốm|đau|trường thọ|sống lâu|bình phục|thể thao|giảm cân|ăn ngon|ngủ yên/,/suc khoe|khoe manh|het benh|truong tho|song lau|binh phuc|giam can|an khang/],
+ ["tailoc",/tài lộc|tiền|giàu|lộc|phát tài|làm ăn|kinh doanh|buôn bán|lương|thưởng|mua nhà|mua xe|trúng số|đắt hàng|bán đắt|doanh số|kpi|đầu tư|chứng khoán|trả nợ|sung túc|thịnh vượng|phát đạt/,/tai loc|nhieu tien|giau|phat tai|lam an|kinh doanh|buon ban|tang luong|mua nha|mua xe|trung so|dat hang|ban dat|doanh so|dau tu|chung khoan|tra no|thinh vuong|phat dat/],
+ ["sunghiep",/sự nghiệp|công việc|việc làm|thăng tiến|công danh|thăng chức|xin việc|đổi việc|dự án|khởi nghiệp|startup|thành công|thành đạt|ổn định công việc|lên chức|đi làm/,/su nghiep|cong viec|viec lam|thang tien|cong danh|thang chuc|xin viec|doi viec|du an|khoi nghiep|thanh cong|thanh dat|len chuc/],
+ ["hochanh",/học|thi|đỗ|đậu|đại học|điểm|tốt nghiệp|ra trường|học bổng|ielts|toeic|thạc sĩ|tiến sĩ|ôn thi|thi cử|bằng cấp|trí tuệ/,/hoc hanh|hoc gioi|thi do|thi dau|dai hoc|tot nghiep|ra truong|hoc bong|thac si|tien si|thi cu|do dat/],
+ ["giadao",/gia đình|gia đạo|nhà cửa|bố mẹ|ba mẹ|cha mẹ|ông bà|con cái|vợ chồng|cả nhà|người thân|anh chị em|sum vầy|hòa thuận|sinh con|có em bé|hiếu/,/gia dinh|gia dao|bo me|ba me|cha me|ong ba|con cai|vo chong|ca nha|nguoi than|sum vay|hoa thuan|sinh con|co em be/],
+ ["tinhduyen",/tình duyên|tình yêu|duyên|người yêu|yêu|cưới|lấy vợ|lấy chồng|crush|có bồ|thoát ế|hết ế|lập gia đình|hôn nhân|bạn gái|bạn trai|hạnh phúc lứa đôi/,/tinh duyen|tinh yeu|nguoi yeu|lay vo|lay chong|co bo|thoat e|het e|lap gia dinh|hon nhan|ban gai|ban trai|hanh phuc/],
+ ["binhan",/bình an|an toàn|bình yên|yên ổn|may mắn|thuận lợi|suôn sẻ|xuôi gió|nhẹ lòng|bớt lo|an nhiên|vượt qua|tai qua nạn khỏi|mọi việc thuận/,/binh an|an toan|binh yen|yen on|may man|thuan loi|suon se|xuoi gio|nhe long|an nhien/]];
+function catFromSpeech(t){const l=String(t||"").toLowerCase(),u=stripAcc(l);for(const [k,a,b] of CAT_KEYS)if(a.test(l)||b.test(u))return k;return "thaychon"}
 
 
 const CAT_SAY={suckhoe:"Sức khỏe là vàng, có sức khỏe là có tất cả.",tailoc:"Muốn phát tài à? Năm Mùi lộc nhiều lắm đấy con.",sunghiep:"Có chí thì nên. Công danh năm nay sẽ hanh thông.",hochanh:"Ham học thì thầy thương. Chữ này dành cho người chăm chỉ.",giadao:"Gia hòa vạn sự hưng. Nhà êm ấm thì việc gì cũng thuận.",tinhduyen:"Ồ, chuyện duyên phận à? Thầy giữ bí mật cho con.",binhan:"Bình an là phúc lớn nhất đấy con ạ.",thaychon:"Được, để thầy nhìn con rồi chọn chữ hợp nhất."};
@@ -554,6 +573,7 @@ async function onCat(k,said){
 }
 async function onNote(t){
  state.note=[state.wishSaid,t].filter(Boolean).join(". ").slice(0,160);me(t||"Dạ không ạ, thầy viết giúp con.");compose('<p class="wait">Thầy đang mài mực, hạ bút…</p>');
+ if(state.cat==="thaychon"&&t){const nc=catFromSpeech(t);if(nc!=="thaychon")state.cat=nc}
  const m=moodOf(t);
  if(m){const L=moodLine(m,false);await thay(L.t,null,L.key);if(m==="nang")hotlineCard()}
  if(m&&(!state.mood||m==="nang"||state.mood!=="nang"))state.mood=m;
@@ -626,16 +646,38 @@ function fromLib(cat,name){
  return {chu:e.chu,y:e.y,c1:e.c1,c2:e.c2,wish:pick(WISH).replace("{n}",name)};
 }
 const clean=(s,max)=>typeof s==="string"&&s.trim()&&s.length<=max?s.trim():null;
+const CHU_SYN={"phat dat":"Phát Tài","thanh dat":"Thành Công","manh khoe":"Khang","suc khoe":"An Khang","binh yen":"Bình An","hoc gioi":"Trí","do dat":"Đỗ Đạt","tinh duyen":"Duyên","gia dinh":"Gia Hòa","hanh thong":"Thuận","may man":"Cát Tường"};
+function normalizeChu(raw,cat){
+ if(typeof raw!=="string")return null;
+ let s=raw.replace(/^[\s"'“”«»]+|[\s"'“”«».,!?]+$/g,"").replace(/^chữ\s+/i,"").trim();
+ if(!s)return null;
+ let idx=chuIdx(s);
+ if(idx>=0)return CHUS[idx][0];
+ const u=stripAcc(s);
+ idx=CHUS.findIndex(c=>stripAcc(c[0])===u);
+ if(idx>=0)return CHUS[idx][0];
+ if(CHU_SYN[u])return CHU_SYN[u];
+ idx=CHUS.findIndex(c=>u.includes(stripAcc(c[0])));
+ if(idx>=0)return CHUS[idx][0];
+ return null;
+}
 async function fromAI(cat,name,note){
  if(!sample&&!API_URL)return null;
  const label=CATS.find(c=>c[0]===cat)[1];
+ const catPool=CHUS.filter(c=>c[1]===cat).map(c=>c[0]);
+ const useLocked=cat!=="thaychon"&&!state.mood&&catPool.length>0;
+ const grouped=CATS.map(([k,l])=>`${l}: ${CHUS.filter(c=>c[1]===k).map(c=>c[0]).join(", ")}`).join(" | ");
+ const allowedText=useLocked
+  ?`BẮT BUỘC chọn đúng MỘT chữ nguyên văn trong nhóm "${label}" sau: ${catPool.join(", ")}${lastChu&&catPool.length>1?` (khác chữ "${lastChu}")`:""}. KHÔNG được chọn chữ ngoài danh sách này.`
+  :`Chọn MỘT chữ nguyên văn trong danh sách theo nhóm sau sao cho KHỚP NHẤT với lời cầu nguyện của khách: ${grouped}${lastChu?`. Chọn chữ khác "${lastChu}"`:""}.`;
  const prompt=`Bạn là "Thầy Đồ AI" ở gian hàng Tết, cho chữ thư pháp đầu năm Xuân Đinh Mùi 2027.
-Người xin chữ tên: "${name}". Điều mong ước: ${cat==="thaychon"?"để thầy tự chọn điều tốt lành nhất":label}. Gửi gắm thêm: "${note||"không có"}".
-Chọn MỘT chữ thư pháp, bắt buộc lấy đúng nguyên văn một chữ trong danh sách sau: ${CHUS.map(c=>c[0]).join(", ")}. Chọn chữ hợp nhất với mong ước và phần gửi gắm${lastChu?`, khác chữ "${lastChu}"`:""}. Rồi viết:
-- "y_nghia": 1 câu giải nghĩa chữ, tối đa 22 từ.
-- "cau1" (đúng 6 chữ) và "cau2" (đúng 8 chữ): hai câu thơ lục bát đúng vần (chữ cuối câu 6 vần với chữ thứ 6 của câu 8), ấm áp, gắn với mong ước.
-- "loi_chuc": 1–2 câu thầy chúc riêng người này, gọi tên, xưng "thầy", tối đa 35 từ.
-Luôn tích cực, lịch sự, hợp mọi lứa tuổi; không nhắc chính trị, tôn giáo, thương hiệu. Nếu người này đang buồn, mệt, lo hay gặp chuyện không vui, đừng lờ đi và đừng gượng vui: chọn chữ giúp an lòng (như An, Tâm, Bình An, Nhẫn, Thuận), viết thơ và lời chúc an ủi nhẹ nhàng, ấm áp. Nếu phần gửi gắm không phù hợp thì bỏ qua nó.
+Người xin chữ tên: "${name}". Chủ đề mong cầu: ${cat==="thaychon"?"khách nói tự do, hãy đọc kỹ phần gửi gắm để chọn chữ sát nghĩa nhất":label}. Lời khách nói/gửi gắm: "${note||"không có"}".
+${allowedText}
+Rồi viết:
+- "y_nghia": 1 câu giải nghĩa chữ gắn với điều khách cầu, tối đa 22 từ.
+- "cau1" (đúng 6 chữ) và "cau2" (đúng 8 chữ): hai câu thơ lục bát đúng vần (chữ cuối câu 6 vần với chữ thứ 6 của câu 8), ấm áp, nhắc sát điều khách đang cầu.
+- "loi_chuc": 1–2 câu thầy chúc riêng người này, gọi tên "${name}", xưng "thầy", gắn trực tiếp với điều khách cầu, tối đa 35 từ.
+Luôn tích cực, lịch sự, hợp mọi lứa tuổi; không nhắc chính trị, tôn giáo, thương hiệu. Nếu khách đang buồn, mệt, lo hay gặp chuyện không vui, chọn chữ an lòng (An, Tâm, Bình An, Nhẫn, Thuận) và viết lời an ủi ấm áp.
 Chỉ trả về JSON đúng dạng: {"chu":"","y_nghia":"","cau1":"","cau2":"","loi_chuc":""}`;
  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),18000);
  try{
@@ -648,8 +690,10 @@ Chỉ trả về JSON đúng dạng: {"chu":"","y_nghia":"","cau1":"","cau2":"",
    if(!r.ok)throw new Error("Poem "+r.status);
    const j=await r.json();v=j&&j.data;
   }
-  const chu=clean(v&&v.chu,14),y=clean(v&&v.y_nghia,200),c1=clean(v&&v.cau1,60),c2=clean(v&&v.cau2,70),wish=clean(v&&v.loi_chuc,260);
-  if(!chu||!c1||!c2||chu.split(/\s+/).length>3)return null;
+  let chu=normalizeChu(v&&v.chu,cat);
+  if(useLocked&&chu&&!catPool.includes(chu))chu=pick(catPool.filter(x=>x!==lastChu))||catPool[0];
+  const y=clean(v&&v.y_nghia,200),c1=clean(v&&v.cau1,60),c2=clean(v&&v.cau2,70),wish=clean(v&&v.loi_chuc,260);
+  if(!chu||!c1||!c2)return null;
   return {chu,y:y||"",c1,c2,wish:wish||pick(WISH).replace("{n}",name)};
  }catch(e){if(e&&e.code==="not_granted")sample=null;return null}
  finally{clearTimeout(t)}
@@ -772,7 +816,7 @@ let AC=null,bgGain=null,bgSrc=null,bgBuf=null,musicOn=true;const BG_VOL=.26,BG_D
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();bgGain=AC.createGain();bgGain.gain.value=0;bgGain.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state!=="running")AC.resume().catch(()=>{});return AC}
 async function startBg(){const a=ac();if(!a||bgSrc||!musicOn)return;try{if(!bgBuf){const ab=await (await fetch(BG_NHAC)).arrayBuffer();bgBuf=await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no))}if(bgSrc||!musicOn)return;bgSrc=a.createBufferSource();bgSrc.buffer=bgBuf;bgSrc.loop=true;bgSrc.connect(bgGain);bgSrc.start();duck()}catch(e){}}
 function stopBg(){try{bgSrc&&bgSrc.stop()}catch(e){}bgSrc=null}
-function duck(){if(!bgGain)return;const recOn=!!mr;const busy=(!AU.paused&&!AU.ended)||(!MU.paused&&!MU.ended);const v=(!musicOn||recOn)?0:busy?BG_DUCK:BG_VOL;bgGain.gain.cancelScheduledValues(AC.currentTime);bgGain.gain.setTargetAtTime(v,AC.currentTime,(recOn||busy)?.05:.6)}
+function duck(){if(!bgGain)return;const recOn=!!mr||!!rec;const busy=(!AU.paused&&!AU.ended)||(!MU.paused&&!MU.ended);const v=(!musicOn||recOn)?0:busy?BG_DUCK:BG_VOL;bgGain.gain.cancelScheduledValues(AC.currentTime);bgGain.gain.setTargetAtTime(v,AC.currentTime,(recOn||busy)?.05:.6)}
 ["play","playing","pause","ended"].forEach(ev=>{AU.addEventListener(ev,duck);MU.addEventListener(ev,duck)});
 function tach(){const a=ac();if(!a||!musicOn&&!voiceOn)return;try{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.setValueAtTime(1650,t);o.frequency.exponentialRampToValueAtTime(900,t+.05);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.08)}catch(e){}}
 document.addEventListener("pointerdown",e=>{if(e.target.closest("button,.chip"))tach()},true);

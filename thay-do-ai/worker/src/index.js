@@ -264,6 +264,34 @@ async function poemGroq(prompt, env) {
   return parsed;
 }
 
+async function sttDeepgram(audioBytes, mimeType, env) {
+  if (!env.DEEPGRAM_API_KEY) throw new Error("Missing DEEPGRAM_API_KEY");
+  const model = env.DEEPGRAM_MODEL || "nova-2";
+  const url = `https://api.deepgram.com/v1/listen?model=${encodeURIComponent(model)}&language=vi&smart_format=true&punctuate=true`;
+
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Token ${env.DEEPGRAM_API_KEY}`,
+        "Content-Type": baseMime(mimeType),
+      },
+      body: audioBytes,
+    },
+    8000
+  );
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Deepgram STT ${res.status}: ${errText.slice(0, 200)}`);
+  }
+
+  const data = await res.json();
+  const text = data?.results?.channels?.[0]?.alternatives?.[0]?.transcript || "";
+  return cleanTranscript(text);
+}
+
 async function handleStt(request, env) {
   const ct = request.headers.get("Content-Type") || "";
   if (!ct.includes("multipart/form-data")) {
@@ -285,7 +313,17 @@ async function handleStt(request, env) {
   const mimeType = audio.type || "audio/webm";
   const errors = [];
 
-  // 1. Chính: Gemini 3.8 Flash (hiểu giọng 3 miền Bắc-Trung-Nam, tên riêng & thành ngữ rất chuẩn)
+  // 1. Chính (cho Safari/iPad/fallback): Deepgram Nova-2 chuyên ASR tiếng Việt, cực nhanh & không ảo giác
+  if (env.DEEPGRAM_API_KEY) {
+    try {
+      const text = await sttDeepgram(audioBytes, mimeType, env);
+      return jsonResponse({ text, provider: "deepgram" }, 200, request, env);
+    } catch (e) {
+      errors.push(String(e.message || e));
+    }
+  }
+
+  // 2. Backup 1: Gemini Flash Lite
   if (env.GEMINI_API_KEY) {
     try {
       const text = await sttGemini(audioBytes, mimeType, promptHint, env);
@@ -295,7 +333,7 @@ async function handleStt(request, env) {
     }
   }
 
-  // 2. Backup: Groq Whisper Large v3 (khi Gemini lỗi hoặc chạm giới hạn RPM)
+  // 3. Backup 2: Groq Whisper Large v3
   if (env.GROQ_API_KEY) {
     try {
       const { text } = await sttGroq(audioBytes, mimeType, promptHint, env);
@@ -328,21 +366,21 @@ async function handlePoem(request, env) {
 
   const errors = [];
 
-  // 1. Chính: Gemini Free Tier (viết thơ lục bát tiếng Việt tự nhiên nhất)
-  if (env.GEMINI_API_KEY) {
+  // 1. Chính: Groq Llama 3.3 70B (chọn chữ sát ngữ cảnh, tuân thủ JSON chuẩn, phản hồi ~0.5s)
+  if (env.GROQ_API_KEY) {
     try {
-      const data = await poemGemini(prompt, env);
-      return jsonResponse({ data, provider: "gemini" }, 200, request, env);
+      const data = await poemGroq(prompt, env);
+      return jsonResponse({ data, provider: "groq" }, 200, request, env);
     } catch (e) {
       errors.push(String(e.message || e));
     }
   }
 
-  // 2. Backup: Groq LLM (khi Gemini chạm giới hạn RPM)
-  if (env.GROQ_API_KEY) {
+  // 2. Backup: Gemini Flash Lite
+  if (env.GEMINI_API_KEY) {
     try {
-      const data = await poemGroq(prompt, env);
-      return jsonResponse({ data, provider: "groq" }, 200, request, env);
+      const data = await poemGemini(prompt, env);
+      return jsonResponse({ data, provider: "gemini" }, 200, request, env);
     } catch (e) {
       errors.push(String(e.message || e));
     }
@@ -371,6 +409,7 @@ export default {
           ok: true,
           service: "thay-do-ai-api",
           providers: {
+            deepgram: Boolean(env.DEEPGRAM_API_KEY),
             groq: Boolean(env.GROQ_API_KEY),
             gemini: Boolean(env.GEMINI_API_KEY),
           },
