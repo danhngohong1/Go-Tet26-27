@@ -9,3 +9,7 @@ ALLOWED_ORIGINS = "*"
 GROQ_STT_MODEL = "whisper-large-v3"
 GEMINI_MODEL = "gemini-flash-lite-latest"
 GROQ_LLM_MODEL = "llama-3.3-70b-versatile"
+
+[[kv_namespaces]]
+binding = "SHARE_KV"
+id = "1d1c50479ec9412fb812d5f17de4d83d"
