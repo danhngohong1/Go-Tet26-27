@@ -785,7 +785,7 @@ function handOver(r){
  setTimeout(()=>{if(!motion)return;g.classList.add("unroll");void g.offsetWidth;g.classList.remove("rolled")},1150);
  setTimeout(()=>{if(!motion)return;chu.classList.add("viet");chu.classList.remove("cho")},2150);
  setTimeout(()=>{g.classList.remove("choChu")},motion?2150+tViet:0);
- setTimeout(async()=>{$("ovBtns").classList.add("on");await speak("mean_"+chuIdx(r.chu))},motion?2150+tViet+300:1200);
+ setTimeout(async()=>{$("ovBtns").classList.add("on");preShareCard(r);await speak("mean_"+chuIdx(r.chu))},motion?2150+tViet+300:1200);
  armIdle();
 }
 function ovLine(t,quiet,key){$("ovSay").textContent=t;if(!quiet&&key)speak(key)}
@@ -930,6 +930,7 @@ function preview(c,name,isFrame){
  $("retake").hidden=!isFrame;$("dlBtn").hidden=false;
  $("hint").textContent="Ảnh đã sẵn sàng! Bấm Share Facebook / Threads để đăng kèm hashtag, hoặc Tải ảnh về.";
  $("modal").hidden=false;
+ uploadShareCanvas(c,name,last);
 }
 const slug=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/gi,"d").replace(/\W+/g,"-").toLowerCase();
 async function saveImage(){
@@ -963,51 +964,81 @@ function shareCaption(){
  if(!last)return `Đầu xuân Đinh Mùi 2027 xin chữ từ Thầy Đồ AI FPT Telecom! 🧧✨\n${SHARE_TAGS}`;
  return `Đầu xuân Đinh Mùi 2027 xin chữ “${last.chu}” từ Thầy Đồ AI FPT Telecom! 🧧✨\n“${last.c1} / ${last.c2}”\n${SHARE_TAGS}`;
 }
+function uploadShareCanvas(c,name,item){
+ if(!c||!API_URL)return Promise.resolve(null);
+ if(c._shareUrl)return Promise.resolve(c._shareUrl);
+ if(c._shareProm)return c._shareProm;
+ c._shareProm=(async()=>{
+  try{
+   const blob=c._blob||(await new Promise(r=>c.toBlob(r,"image/jpeg",.88)));
+   if(!blob)return null;
+   c._blob=blob;
+   const fd=new FormData();
+   fd.append("image",blob,name||"thay-do-ai.jpg");
+   fd.append("chu",(item&&item.chu)||"");
+   fd.append("name",(item&&item.name)||"");
+   fd.append("c1",(item&&item.c1)||"");
+   fd.append("c2",(item&&item.c2)||"");
+   const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),6000);
+   const r=await fetch(API_URL+"/share-img",{method:"POST",body:fd,signal:ctrl.signal});
+   clearTimeout(tm);
+   if(r.ok){const d=await r.json();if(d&&d.shareUrl){c._shareUrl=d.shareUrl;return d.shareUrl}}
+  }catch(e){}
+  c._shareProm=null;
+  return null;
+ })();
+ return c._shareProm;
+}
+async function preShareCard(item){
+ if(!item||!API_URL||item._cardCanvas)return;
+ try{
+  const c=await makeImage(item);
+  c._lastRef=item;
+  item._cardCanvas=c;
+  uploadShareCanvas(c,`chu-${slug(item.chu)}.jpg`,item);
+ }catch(e){}
+}
 async function shareSocial(platform,fromModal){
  if(!last)return;
  const caption=shareCaption();
  const pageUrl=location.origin&&location.origin!=="null"?location.origin+location.pathname:"https://ongdo.fptelecom.io.vn";
- /* Mở tab đồng bộ ngay trong cú chạm (không dùng noopener để còn điều hướng sau khi upload ảnh) */
- const win=window.open("","_blank");
- try{if(win&&win.document){win.document.title="Đang chuẩn bị ảnh chia sẻ…";win.document.body.innerHTML='<div style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#5a0a0e;color:#fff6e5;font-size:18px;padding:24px;text-align:center">🧧 Đang tải ảnh lên để gắn vào bài đăng…</div>'}}catch(e){}
+ const isIOS=/iP(hone|ad|od)/i.test(navigator.userAgent);
+ const isMob=isIOS||/Android/i.test(navigator.userAgent);
  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(caption).catch(()=>{})}catch(e){}
  const setMsg=m=>{if(fromModal)$("hint").textContent=m;else ovLine(m,true)};
- setMsg("Đang tạo link ảnh chia sẻ…");
- let c=fromModal?shotCanvas:(shotCanvas&&shotCanvas._lastRef===last?shotCanvas:null);
+ const buildUrl=link=>platform==="fb"
+  ?`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`
+  :`https://www.threads.net/intent/post?text=${encodeURIComponent(caption)}&url=${encodeURIComponent(link)}`;
+ let c=fromModal?shotCanvas:(last._cardCanvas||(shotCanvas&&shotCanvas._lastRef===last?shotCanvas:null));
  let name=fromModal?shotName:`chu-${slug(last.chu)}.jpg`;
- if(!c){c=await makeImage(last);c._lastRef=last;shotCanvas=c;shotName=name}
- let blob=null;
- try{blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.88))}catch(e){}
- if(!c._shareUrl&&API_URL&&blob){
-  try{
-   const fd=new FormData();
-   fd.append("image",blob,name||"thay-do-ai.jpg");
-   fd.append("chu",last.chu||"");
-   fd.append("name",last.name||"");
-   fd.append("c1",last.c1||"");
-   fd.append("c2",last.c2||"");
-   const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),7000);
-   const r=await fetch(API_URL+"/share-img",{method:"POST",body:fd,signal:ctrl.signal});
-   clearTimeout(tm);
-   if(r.ok){const d=await r.json();if(d&&d.shareUrl)c._shareUrl=d.shareUrl}
-  }catch(e){}
+ /* Nếu ảnh đã upload sẵn từ lúc hiện kết quả -> mở đồng bộ NGAY lập tức, không bị iOS/Android chặn */
+ if(c&&c._shareUrl){
+  const targetUrl=buildUrl(c._shareUrl);
+  if(isIOS){location.href=targetUrl}
+  else{const w=window.open(targetUrl,"_blank");if(!w)location.href=targetUrl}
+  setMsg(platform==="fb"
+   ?`Đã gắn ảnh vào bài Facebook & sao chép sẵn ${SHARE_TAGS} — sang Facebook bấm Dán để thêm hashtag rồi Đăng nhé!`
+   :`Đã gắn ảnh & điền sẵn ${SHARE_TAGS} trên Threads — bạn bấm Đăng ngay nhé!`);
+  return;
  }
- const hasR2=!!c._shareUrl;
- const shareLink=c._shareUrl||pageUrl;
- const targetUrl=platform==="fb"
-  ?`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareLink)}&hashtag=${encodeURIComponent("#Ftel30")}&quote=${encodeURIComponent(caption)}`
-  :`https://www.threads.net/intent/post?text=${encodeURIComponent(caption+"\n"+shareLink)}`;
- if(!hasR2&&blob){try{saveBlobBrowser(blob,name)}catch(e){}}
+ /* Chưa upload xong: trên desktop mở tab chờ trước, trên mobile chờ upload rồi điều hướng thẳng (tránh tab trắng bị kẹt trên iOS) */
+ const win=!isMob?window.open("","_blank"):null;
+ if(win){try{win.document.title="Đang chuẩn bị ảnh chia sẻ…";win.document.body.innerHTML='<div style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#5a0a0e;color:#fff6e5;font-size:18px;padding:24px;text-align:center">🧧 Đang tải ảnh lên để gắn vào bài đăng…</div>'}catch(e){}}
+ setMsg("Đang tạo link ảnh chia sẻ…");
+ if(!c){c=await makeImage(last);c._lastRef=last;last._cardCanvas=c;shotCanvas=c;shotName=name}
+ const shareUrl=await uploadShareCanvas(c,name,last);
+ const shareLink=shareUrl||pageUrl;
+ const targetUrl=buildUrl(shareLink);
+ if(!shareUrl&&c._blob){try{saveBlobBrowser(c._blob,name)}catch(e){}}
  if(win&&!win.closed)win.location.href=targetUrl;
  else location.href=targetUrl;
- const msg=hasR2
+ setMsg(shareUrl
   ?(platform==="fb"
-   ?`Đã gắn ảnh vào bài Facebook & sao chép sẵn ${SHARE_TAGS} — sang Facebook bấm Dán để thêm đủ hashtag rồi Đăng nhé!`
+   ?`Đã gắn ảnh vào bài Facebook & sao chép sẵn ${SHARE_TAGS} — sang Facebook bấm Dán để thêm hashtag rồi Đăng nhé!`
    :`Đã gắn ảnh & điền sẵn ${SHARE_TAGS} trên Threads — bạn bấm Đăng ngay nhé!`)
   :(platform==="fb"
    ?`Đã lưu ảnh & sao chép sẵn ${SHARE_TAGS} — sang Facebook bấm Dán và chọn ảnh vừa tải là đăng ngay!`
-   :`Đã lưu ảnh & điền sẵn ${SHARE_TAGS} trên Threads — bạn chỉ cần chọn ảnh vừa tải là đăng ngay!`);
- setMsg(msg);
+   :`Đã lưu ảnh & điền sẵn ${SHARE_TAGS} trên Threads — bạn chỉ cần chọn ảnh vừa tải là đăng ngay!`));
 }
 
 /* bộ đếm tại booth */

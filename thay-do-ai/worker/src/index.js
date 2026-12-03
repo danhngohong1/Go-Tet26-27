@@ -559,18 +559,18 @@ async function handleShareUpload(request, env) {
   );
 }
 
-async function handleShareImage(id, env) {
+async function handleShareImage(id, env, isHead = false) {
   if (!env.SHARE_BUCKET && !env.SHARE_KV) return new Response("Not configured", { status: 503 });
   const key = `share/${id}.jpg`;
   let body = null;
   if (env.SHARE_BUCKET) {
-    const obj = await env.SHARE_BUCKET.get(key);
-    if (obj) body = obj.body;
+    const obj = isHead ? await env.SHARE_BUCKET.head(key) : await env.SHARE_BUCKET.get(key);
+    if (obj) body = isHead ? true : obj.body;
   } else {
     body = await env.SHARE_KV.get(key, { type: "arrayBuffer" });
   }
   if (!body) return new Response("Not found", { status: 404 });
-  return new Response(body, {
+  return new Response(isHead ? null : body, {
     status: 200,
     headers: {
       "Content-Type": "image/jpeg",
@@ -580,7 +580,7 @@ async function handleShareImage(id, env) {
   });
 }
 
-async function handleSharePage(id, request, env) {
+async function handleSharePage(id, request, env, isHead = false) {
   if (!env.SHARE_BUCKET && !env.SHARE_KV) return new Response("Not configured", { status: 503 });
   const key = `share/${id}.jpg`;
   let meta = null;
@@ -608,11 +608,13 @@ async function handleSharePage(id, request, env) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escHtml(title)}</title>
+<meta property="og:site_name" content="Thầy Đồ AI - FPT Telecom">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${escHtml(shareUrl)}">
 <meta property="og:title" content="${escHtml(title)}">
 <meta property="og:description" content="${escHtml(desc)}">
 <meta property="og:image" content="${escHtml(imgUrl)}">
+<meta property="og:image:secure_url" content="${escHtml(imgUrl)}">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1080">
 <meta property="og:image:height" content="1350">
@@ -629,11 +631,11 @@ async function handleSharePage(id, request, env) {
  <p style="margin:0;opacity:.9;font-size:14px">#Ftel30 #Fpttelecom #dugudontet</p>
  <a href="${escHtml(appUrl)}">Gặp Thầy Đồ AI xin chữ ngay</a>
 </div>
-<script>setTimeout(function(){location.replace(${JSON.stringify(appUrl)})},350);</script>
+<script>setTimeout(function(){location.replace(${JSON.stringify(appUrl)})},600);</script>
 </body>
 </html>`;
 
-  return new Response(html, {
+  return new Response(isHead ? null : html, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
@@ -686,11 +688,12 @@ export default {
       return handleShareUpload(request, env);
     }
 
-    if (request.method === "GET") {
+    if (request.method === "GET" || request.method === "HEAD") {
+      const isHead = request.method === "HEAD";
       const mImg = path.match(/^\/img\/([a-zA-Z0-9_-]{6,32})\.jpg$/);
-      if (mImg) return handleShareImage(mImg[1], env);
+      if (mImg) return handleShareImage(mImg[1], env, isHead);
       const mPage = path.match(/^\/s\/([a-zA-Z0-9_-]{6,32})$/);
-      if (mPage) return handleSharePage(mPage[1], request, env);
+      if (mPage) return handleSharePage(mPage[1], request, env, isHead);
     }
 
     return jsonResponse({ error: "Not found" }, 404, request, env);
