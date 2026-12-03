@@ -616,13 +616,13 @@ async function handleSharePage(id, request, env, isHead = false) {
 <meta property="og:image" content="${escHtml(imgUrl)}">
 <meta property="og:image:secure_url" content="${escHtml(imgUrl)}">
 <meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1080">
-<meta property="og:image:height" content="1350">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escHtml(title)}">
 <meta name="twitter:description" content="${escHtml(desc)}">
 <meta name="twitter:image" content="${escHtml(imgUrl)}">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#5a0a0e;color:#fff6e5;font-family:system-ui,sans-serif;text-align:center;padding:20px}img{max-width:min(420px,90vw);border-radius:14px;box-shadow:0 14px 40px #0008}a{display:inline-block;margin-top:16px;padding:12px 24px;border-radius:999px;background:#f2c14e;color:#5a0a0e;font-weight:700;text-decoration:none}</style>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#5a0a0e;color:#fff6e5;font-family:system-ui,sans-serif;text-align:center;padding:20px}img{max-width:min(680px,94vw);border-radius:14px;box-shadow:0 14px 40px #0008}a{display:inline-block;margin-top:16px;padding:12px 24px;border-radius:999px;background:#f2c14e;color:#5a0a0e;font-weight:700;text-decoration:none}</style>
 </head>
 <body>
 <div>

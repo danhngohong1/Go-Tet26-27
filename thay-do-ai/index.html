@@ -964,15 +964,103 @@ function shareCaption(){
  if(!last)return `Đầu xuân Đinh Mùi 2027 xin chữ từ Thầy Đồ AI FPT Telecom! 🧧✨\n${SHARE_TAGS}`;
  return `Đầu xuân Đinh Mùi 2027 xin chữ “${last.chu}” từ Thầy Đồ AI FPT Telecom! 🧧✨\n“${last.c1} / ${last.c2}”\n${SHARE_TAGS}`;
 }
+async function makeOgImage(src,item){
+ const r=item||last||{chu:"Như Ý",name:"bạn",c1:"",c2:"",wish:""};
+ try{await fonts(r)}catch(e){}
+ const W=1200,H=630,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+ /* nền đỏ gấm Tết + hoa văn đồng tiền */
+ const g=x.createRadialGradient(420,200,40,600,315,780);
+ g.addColorStop(0,"#a8161e");g.addColorStop(.52,"#780d13");g.addColorStop(1,"#3a0508");
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.strokeStyle="rgba(242,193,78,.09)";x.lineWidth=1.5;
+ for(let i=0;i<=W;i+=72)for(let j=0;j<=H;j+=72){
+  x.beginPath();x.arc(i,j,24,0,7);x.stroke();
+  x.beginPath();x.arc(i+36,j+36,24,0,7);x.stroke();
+ }
+ /* viền vàng đôi + nhánh mai góc phải */
+ x.strokeStyle="rgba(242,193,78,.9)";x.lineWidth=3;x.strokeRect(18,18,W-36,H-36);
+ x.strokeStyle="rgba(242,193,78,.42)";x.lineWidth=1;x.strokeRect(28,28,W-56,H-56);
+ try{
+  const mi=new Image();mi.src=MAI_GOC;await mi.decode();
+  const mw=165,mh=mw*mi.height/mi.width;
+  x.save();x.translate(W-16,16);x.scale(-1,1);x.globalAlpha=.9;x.drawImage(mi,0,0,mw,mh);x.restore();
+ }catch(e){}
+ /* khung trái: hiển thị TRỌN VẸN ảnh liễn chữ / ảnh kỷ niệm (không bị cắt) */
+ const maxW=446,maxH=542;
+ const sw=src.width||1080,sh=src.height||1440;
+ const sc=Math.min(maxW/sw,maxH/sh),dw=Math.round(sw*sc),dh=Math.round(sh*sc);
+ const dx=Math.round(54+(maxW-dw)/2),dy=Math.round((H-dh)/2);
+ x.save();
+ x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=30;x.shadowOffsetY=12;
+ x.fillStyle="#4a090c";x.beginPath();x.roundRect(dx,dy,dw,dh,18);x.fill();
+ x.restore();
+ x.save();
+ x.beginPath();x.roundRect(dx,dy,dw,dh,18);x.clip();
+ x.drawImage(src,0,0,sw,sh,dx,dy,dw,dh);
+ x.restore();
+ x.strokeStyle="#f2c14e";x.lineWidth=3.5;x.beginPath();x.roundRect(dx,dy,dw,dh,18);x.stroke();
+ /* khung phải: thông điệp thư pháp + câu đối + lời chúc + hashtag */
+ const rx=842,tw=590;
+ x.textAlign="center";
+ /* badge trên cùng */
+ const tagTop="🧧 THẦY ĐỒ AI · FPT TELECOM · XUÂN ĐINH MÙI 2027";
+ x.font='600 16px "Be Vietnam Pro"';
+ const tpw=Math.min(tw,x.measureText(tagTop).width+42);
+ x.fillStyle="rgba(58,6,9,.55)";x.strokeStyle="rgba(242,193,78,.72)";x.lineWidth=1.5;
+ x.beginPath();x.roundRect(rx-tpw/2,56,tpw,38,19);x.fill();x.stroke();
+ x.fillStyle="#ffdf8a";x.textBaseline="middle";x.fillText(tagTop,rx,76);
+ /* chữ thư pháp lớn ánh vàng */
+ const chu=r.chu||"Như Ý";
+ let fs=104;x.font=`400 ${fs}px "Giao Long"`;
+ while(x.measureText(chu).width>tw-24&&fs>56){fs-=4;x.font=`400 ${fs}px "Giao Long"`}
+ const cg=x.createLinearGradient(rx,125,rx,235);
+ cg.addColorStop(0,"#fff7d1");cg.addColorStop(.55,"#f4c752");cg.addColorStop(1,"#d89722");
+ x.save();x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=14;x.shadowOffsetY=5;
+ x.fillStyle=cg;x.textBaseline="middle";x.fillText(chu,rx,184);x.restore();
+ /* nét gạch vàng tinh tế */
+ const lg=x.createLinearGradient(rx-150,0,rx+150,0);
+ lg.addColorStop(0,"rgba(242,193,78,0)");lg.addColorStop(.5,"rgba(242,193,78,.9)");lg.addColorStop(1,"rgba(242,193,78,0)");
+ x.fillStyle=lg;x.fillRect(rx-150,242,300,2.5);
+ /* tặng tên khách */
+ x.textBaseline="alphabetic";
+ x.fillStyle="#ffe5a3";
+ fit(x,`Thầy tặng ${r.name||"bạn"}`,'600 $px "Be Vietnam Pro"',28,tw,18);
+ x.fillText(`Thầy tặng ${r.name||"bạn"}`,rx,290);
+ /* câu thơ 2 dòng */
+ const l1=r.c1?`“${r.c1}`:"",l2=r.c2?`${r.c2}”`:"";
+ if(l1||l2){
+  const ps=Math.min(
+   l1?fit(x,l1,'italic 500 $px "Playfair Display"',31,tw-16,18):31,
+   l2?fit(x,l2,'italic 500 $px "Playfair Display"',31,tw-16,18):31
+  );
+  x.font=`italic 500 ${ps}px "Playfair Display"`;x.fillStyle="#fffaf0";
+  if(l1)x.fillText(l1,rx,344);
+  if(l2)x.fillText(l2,rx,344+ps*1.4);
+ }
+ /* lời chúc 2 dòng */
+ if(r.wish){
+  x.fillStyle="rgba(255,239,212,.88)";x.font='400 20px "Be Vietnam Pro"';
+  const wl=wrap(x,r.wish,tw-24).slice(0,2);
+  wl.forEach((ln,i)=>x.fillText(ln,rx,444+i*30));
+ }
+ /* thanh hashtag nổi bật phía dưới */
+ const ht="#Ftel30   #Fpttelecom   #dugudontet";
+ x.font='600 20px "Be Vietnam Pro"';
+ const htw=Math.min(tw,x.measureText(ht).width+52);
+ x.fillStyle="rgba(42,4,6,.62)";x.strokeStyle="rgba(242,193,78,.8)";x.lineWidth=1.5;
+ x.beginPath();x.roundRect(rx-htw/2,522,htw,44,22);x.fill();x.stroke();
+ x.fillStyle="#ffdf8a";x.textBaseline="middle";x.fillText(ht,rx,545);
+ return c;
+}
 function uploadShareCanvas(c,name,item){
  if(!c||!API_URL)return Promise.resolve(null);
  if(c._shareUrl)return Promise.resolve(c._shareUrl);
  if(c._shareProm)return c._shareProm;
  c._shareProm=(async()=>{
   try{
-   const blob=c._blob||(await new Promise(r=>c.toBlob(r,"image/jpeg",.88)));
+   const og=await makeOgImage(c,item);
+   const blob=await new Promise(r=>og.toBlob(r,"image/jpeg",.9));
    if(!blob)return null;
-   c._blob=blob;
    const fd=new FormData();
    fd.append("image",blob,name||"thay-do-ai.jpg");
    fd.append("chu",(item&&item.chu)||"");
@@ -1029,7 +1117,7 @@ async function shareSocial(platform,fromModal){
  const shareUrl=await uploadShareCanvas(c,name,last);
  const shareLink=shareUrl||pageUrl;
  const targetUrl=buildUrl(shareLink);
- if(!shareUrl&&c._blob){try{saveBlobBrowser(c._blob,name)}catch(e){}}
+ if(!shareUrl){try{const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.92));if(b)saveBlobBrowser(b,name)}catch(e){}}
  if(win&&!win.closed)win.location.href=targetUrl;
  else location.href=targetUrl;
  setMsg(shareUrl
