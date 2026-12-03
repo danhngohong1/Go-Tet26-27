@@ -17,7 +17,7 @@ Khách nhập tên và ngày sinh, lắc điện thoại đủ 6 giây, một qu
 1. [Tổng quan](#1-tổng-quan)
 2. [Trải nghiệm của khách](#2-trải-nghiệm-của-khách)
 3. [Tính năng chi tiết](#3-tính-năng-chi-tiết)
-4. [Nội dung 24 quẻ](#4-nội-dung-24-quẻ)
+4. [Nội dung 30 quẻ](#4-nội-dung-30-quẻ)
 5. [Kiến trúc kỹ thuật](#5-kiến-trúc-kỹ-thuật)
 6. [Cấu trúc thư mục](#6-cấu-trúc-thư-mục)
 7. [Deploy](#7-deploy)
@@ -108,7 +108,7 @@ flowchart TD
 
 ### 3.3. Lá xăm
 Từ trên xuống:
-1. Số quẻ (ví dụ *Quẻ số 12/24*) và mức quẻ: Đại Cát, Thượng Cát, Trung Cát hoặc Bình An. **Không có quẻ xấu.**
+1. Số quẻ (ví dụ *Quẻ số 12/30*) và mức quẻ: Đại Cát, Thượng Cát hoặc Trung Cát. **Không có quẻ dưới Trung Cát.**
 2. Tên quẻ viết bằng font thư pháp Giao Long.
 3. *"Gửi [tên] · Sinh ngày [dd/mm/yyyy]"*.
 4. Hai câu thơ lục bát (đúng luật: chữ cuối câu 6 vần với chữ thứ 6 câu 8).
@@ -162,7 +162,7 @@ Từ trên xuống:
 
 ---
 
-## 4. Nội dung 24 quẻ
+## 4. Nội dung 30 quẻ
 
 | # | Tên quẻ | Mức | Thơ lục bát | FPT Telecom chúc bạn |
 |---|---|---|---|---|
@@ -175,23 +175,29 @@ Từ trên xuống:
 | 7 | Bút Nghiên | Trung Cát | Bút nghiên chăm chỉ sớm hôm / Mùa thi tới cửa, điểm thơm đầy bài | Học online chẳng lo, điểm cao ăn no. |
 | 8 | Tùng Trên Non | Thượng Cát | Thân khỏe như tùng giữa non / Tinh thần sảng khoái, vuông tròn cả năm | Sức khỏe dồi dào, mạng nhà vù vù vào. |
 | 9 | Thuận Buồm | Đại Cát | Thuận buồm xuôi gió ra khơi / Thuyền về đầy cá, nơi nơi gọi mời | Thuận buồm xuôi gió, mạng nhà chẳng khó. |
-| 10 | Thong Dong | Bình An | Chậm mà chắc, bước thong dong / Năm nay an ổn, trong lòng thảnh thơi | Sống chậm thong dong, mạng nhanh khỏi mong. |
+| 10 | Thong Dong | Trung Cát | Chậm mà chắc, bước thong dong / Năm nay an ổn, trong lòng thảnh thơi | Sống chậm thong dong, mạng nhanh khỏi mong. |
 | 11 | Quý Nhân | Thượng Cát | Ra đường gặp được quý nhân / Việc khó hóa dễ, xa gần giúp cho | Gặp quý nhân giúp sức, kết nối thêm hết mức. |
 | 12 | Dê Vàng Đồi Xanh | Đại Cát | Dê vàng gặm cỏ đồi xanh / Năm Mùi no đủ, an lành quanh năm | Năm Mùi no đủ, mạng nhà chẳng ngủ. |
 | 13 | Cửa Mới | Trung Cát | Cửa mới mở rộng trước mình / Mạnh dạn bước tới, hành trình hanh thông | Nhà mới việc mới, mạng mới phơi phới. |
 | 14 | Nước Trong | Thượng Cát | Bạn hiền như nước trong veo / Đi đâu cũng có người theo giúp mình | Bạn bè gần xa, gọi một cái là ra. |
 | 15 | Heo Đất Trĩu Tay | Đại Cát | Heo đất nặng trĩu tay cầm / Tiền vào như nước, cả năm rủng rỉnh | Tiền vào như nước, mạng nhà chẳng chậm bước. |
-| 16 | Thượng Lộ | Bình An | Đi xa thượng lộ bình an / Về nhà gặp được muôn vàn niềm vui | Đi đâu cũng xa, gọi về là thấy nhà. |
+| 16 | Thượng Lộ | Trung Cát | Đi xa thượng lộ bình an / Về nhà gặp được muôn vàn niềm vui | Đi đâu cũng xa, gọi về là thấy nhà. |
 | 17 | Sum Vầy | Thượng Cát | Tết này đông đủ một nhà / Ông bà con cháu, gần xa sum vầy | Tết này sum vầy, wifi nhà đủ cho cả bầy. |
 | 18 | Lúa Vàng | Trung Cát | Mưa xuân thấm đất nhẹ nhàng / Kiên trì vun xới, lúa vàng trĩu bông | Gieo hạt chăm chỉ, lộc về đều như wifi. |
 | 19 | Diều Gặp Gió | Đại Cát | Diều bay gặp gió lên cao / Công danh rạng rỡ, ước ao thành hình | Công danh lên cao, mạng nhà mạnh làm sao. |
 | 20 | Tiếng Cười | Thượng Cát | Một năm rộn rã tiếng cười / Lòng vui phơi phới, mười mươi tốt lành | Cả năm cười tươi, mạng nhà chẳng lười. |
 | 21 | Chung Thuyền | Trung Cát | Hai người chung một con thuyền / Thương nhau vững dạ, bình yên tháng ngày | Có người thương nhớ, tin nhắn chẳng lỡ. |
 | 22 | Chim Hót Đầu Cành | Đại Cát | Sáng xuân chim hót đầu cành / Tin vui bất chợt, nhanh nhanh đến nhà | Tin vui tới tấp, mạng nhà chẳng vấp. |
-| 23 | Bữa Cơm Ấm | Bình An | Trong nhà ai cũng an khang / Bữa cơm ấm áp, rộn ràng tiếng vui | Nhà ấm cơm no, mạng khỏe khỏi lo. |
+| 23 | Bữa Cơm Ấm | Trung Cát | Trong nhà ai cũng an khang / Bữa cơm ấm áp, rộn ràng tiếng vui | Nhà ấm cơm no, mạng khỏe khỏi lo. |
 | 24 | Mỗi Ngày Một Chữ | Thượng Cát | Học thêm một chữ mỗi ngày / Năm sau nhìn lại, đổi thay rõ ràng | Học hỏi mỗi ngày, mạng nhanh trí hay. |
+| 25 | Pháo Hồng Mừng Xuân | Đại Cát | Pháo hồng rộn rã đón xuân / Muôn điều như ý, mười phân vẹn mười | Xuân sang như ý, mạng nhà bền bỉ. |
+| 26 | Én Liệng Trời Xanh | Thượng Cát | Én bay liệng giữa trời xanh / Tin vui gửi gió, tốt lành muôn nơi | Ở xa vẫn gần, gọi video là thấy người thân. |
+| 27 | Hoa Đào Khoe Sắc | Đại Cát | Đào hồng khoe sắc đầu năm / Gia đình hạnh phúc, tình thâm vẹn tròn | Nhà vui như hội, wifi phủ khắp mọi lối. |
+| 28 | Cá Gặp Mưa Xuân | Thượng Cát | Cá gặp mưa xuân vẫy vùng / Thời cơ đã đến, ung dung tiến lên | Gặp thời gặp vận, mạng nhanh chẳng lận đận. |
+| 29 | Giọt Nước Thành Sông | Trung Cát | Góp từng giọt nước thành sông / Chắt chiu từng chút, thành công đến gần | Tích tiểu thành đại, mạng nhà bền mãi. |
+| 30 | Đèn Lồng Sáng Lối | Thượng Cát | Đèn lồng soi sáng đường đi / Gặp nhiều may mắn, việc gì cũng xong | Đường đi sáng rỡ, mạng nhà chẳng lỡ. |
 
-Tỷ lệ: 8 Đại Cát, 8 Thượng Cát, 5 Trung Cát, 3 Bình An.
+Tỷ lệ: 10 Đại Cát, 11 Thượng Cát, 9 Trung Cát. Không có quẻ dưới Trung Cát.
 
 ---
 
@@ -203,7 +209,7 @@ Tỷ lệ: 8 Đại Cát, 8 Thượng Cát, 5 Trung Cát, 3 Bình An.
 
 | Tên | Vai trò |
 |---|---|
-| `QUE` | 24 quẻ: `bac` (mức), `ten`, `p` (2 câu thơ), `g` (lời giải), `a` (lời nhắn, hiện không dùng) |
+| `QUE` | 30 quẻ: `bac` (mức), `ten`, `p` (2 câu thơ), `g` (lời giải), `a` (lời nhắn, hiện không dùng) |
 | `CHUC` | 24 câu chúc FPT, theo thứ tự quẻ |
 | `AREA` | 5 mặt × 6 câu giải |
 | `COLORS`, `MONTHS` | Màu và tháng may mắn |
@@ -278,7 +284,7 @@ Mọi nội dung nằm trong `lac-que/index.html`, sửa trực tiếp:
 
 | Muốn sửa | Sửa ở đâu |
 |---|---|
-| Quẻ: tên, mức, thơ, lời giải | Mảng `QUE` (giữ đủ 24 quẻ, hoặc sửa đồng thời `CHUC`) |
+| Quẻ: tên, mức, thơ, lời giải | Mảng `QUE` (giữ đủ 30 quẻ, hoặc sửa đồng thời `CHUC`) |
 | Câu chúc FPT | Mảng `CHUC` (câu thứ i đi với quẻ thứ i) |
 | Lời giải 5 mặt | Object `AREA` |
 | Câu theo tuổi | Object `CHI_MSG` |
@@ -322,3 +328,4 @@ Mọi nội dung nằm trong `lac-que/index.html`, sửa trực tiếp:
 | 01/12/2026 | Nhạc nền nhẹ ở màn hình đầu. Đưa vào repo Go-Tet26-27, chạy song song với Thầy Đồ AI. |
 | 01/12/2026 | Thay nhạc nền màn hình đầu bằng bài *Nhạc Nền Tạo Không Khí Tết Cho Video* (AudioBay). |
 | 01/12/2026 | Nhạc khi lá xăm lật ra mặc định cũng dùng bài nhạc nền này; các mẫu cũ vẫn chọn được bằng `?nhac=A…F`. |
+| 03/12/2026 | Tăng lên 30 quẻ (thêm quẻ 25–30), bỏ mức Bình An: mọi quẻ từ Trung Cát trở lên. |
