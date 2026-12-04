@@ -9,6 +9,68 @@ function dungMatKhau(req, secret) {
   return diff === 0;
 }
 
+function gomTheoKhach(denRows, lcRows) {
+  const sidToSdt = new Map();
+  for (const r of denRows) if (r.sid && r.sdt) sidToSdt.set(r.sid, r.sdt);
+  for (const r of lcRows) if (r.sid && r.sdt && !sidToSdt.has(r.sid)) sidToSdt.set(r.sid, r.sdt);
+
+  const map = new Map();
+  const getOrMake = (key, sdt) => {
+    let cur = map.get(key);
+    if (!cur) {
+      cur = {
+        key,
+        ten: '',
+        sdt: sdt || '',
+        booth: '',
+        t: 0,
+        lacQue: null,
+        thayDo: null,
+        thaDen: null,
+        soDen: 0,
+        nhanLoc: false
+      };
+      map.set(key, cur);
+    }
+    return cur;
+  };
+
+  for (const r of lcRows) {
+    const sdt = r.sdt || (r.sid ? sidToSdt.get(r.sid) : '') || '';
+    const key = sdt ? 'sdt:' + sdt : (r.sid ? 'sid:' + r.sid : 'lc:' + r.id);
+    const c = getOrMake(key, sdt);
+    const ts = new Date(r.tao_luc).getTime();
+    if (ts > c.t) c.t = ts;
+    if (!c.ten && r.ten) c.ten = r.ten;
+    if (!c.booth && r.booth) c.booth = r.booth;
+    const item = { ketQua: r.ket_qua || '', chiTiet: r.chi_tiet || '', t: ts };
+    if (r.game === 'lac-que' && (!c.lacQue || ts >= c.lacQue.t)) c.lacQue = item;
+    if (r.game === 'thay-do' && (!c.thayDo || ts >= c.thayDo.t)) c.thayDo = item;
+  }
+
+  for (const r of denRows) {
+    const sdt = r.sdt || '';
+    const key = sdt ? 'sdt:' + sdt : 'den:' + r.id;
+    const c = getOrMake(key, sdt);
+    const ts = new Date(r.tao_luc).getTime();
+    if (ts > c.t) c.t = ts;
+    if (r.ten) c.ten = r.ten; // ưu tiên họ tên đầy đủ từ Thả đèn
+    if (r.booth) c.booth = r.booth;
+    c.soDen += 1;
+    if (r.nhan_loc) c.nhanLoc = true;
+    if (!c.thaDen || ts >= c.thaDen.t) {
+      c.thaDen = { id: r.id, uoc: r.uoc || '', kieu: r.kieu || 'den-troi', an: !!r.an, t: ts };
+    }
+  }
+
+  return Array.from(map.values())
+    .map((c) => ({
+      ...c,
+      soGame: (c.lacQue ? 1 : 0) + (c.thayDo ? 1 : 0) + (c.thaDen ? 1 : 0)
+    }))
+    .sort((a, b) => b.t - a.t);
+}
+
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
@@ -81,6 +143,17 @@ export async function onRequest({ request, env, params }) {
     });
   }
 
+  if (sub === 'khach-hang' && request.method === 'GET') {
+    const [denRes, lcRes] = await Promise.all([
+      env.DB.prepare('SELECT * FROM den ORDER BY id ASC').all(),
+      env.DB.prepare('SELECT * FROM luot_choi ORDER BY id ASC').all().catch(() => ({ results: [] }))
+    ]);
+    return jsonRes({
+      ok: true,
+      khachHang: gomTheoKhach(denRes.results || [], lcRes.results || [])
+    });
+  }
+
   if (sub === 'den' && request.method === 'GET') {
     const res = await env.DB.prepare('SELECT * FROM den ORDER BY id DESC').all();
     return jsonRes({
@@ -100,22 +173,6 @@ export async function onRequest({ request, env, params }) {
     });
   }
 
-  if (sub === 'luot-choi' && request.method === 'GET') {
-    const res = await env.DB.prepare('SELECT * FROM luot_choi ORDER BY id DESC LIMIT 1000').all().catch(() => ({ results: [] }));
-    return jsonRes({
-      ok: true,
-      luotChoi: (res.results || []).map((r) => ({
-        id: r.id,
-        t: new Date(r.tao_luc).getTime(),
-        game: r.game,
-        ten: r.ten,
-        ketQua: r.ket_qua,
-        chiTiet: r.chi_tiet,
-        booth: r.booth
-      }))
-    });
-  }
-
   const m = sub.match(/^den\/(\d+)\/an$/);
   if (m && request.method === 'POST') {
     let b;
@@ -126,74 +183,36 @@ export async function onRequest({ request, env, params }) {
     return jsonRes({ ok: changed }, changed ? 200 : 404);
   }
 
-  if (sub === 'xuat.csv' && request.method === 'GET') {
-    const res = await env.DB.prepare('SELECT * FROM den ORDER BY id ASC').all();
-    const rows = res.results || [];
-    const tenKieu = { 'den-troi': 'Đèn trời', 'den-do': 'Đèn trời đỏ', 'hoa-dang': 'Hoa đăng' };
-    const head = ['STT', 'Thời gian', 'Họ tên', 'Số điện thoại', 'Điều ước', 'Kiểu đèn', 'Booth', 'Lần thả', 'Nhận lộc', 'Trạng thái'];
-    const lines = [head.map(oCsv).join(',')];
-    for (const r of rows) {
-      lines.push(
-        [r.id, gioVN(r.tao_luc), r.ten].map(oCsv)
-          .concat('="' + r.sdt + '"')
-          .concat([r.uoc, tenKieu[r.kieu] || r.kieu, r.booth || '', r.lan_thu, r.nhan_loc ? 'Có' : 'Không', r.an ? 'Đã ẩn' : 'Hiện'].map(oCsv))
-          .join(',')
-      );
-    }
-    const ngay = new Date().toISOString().slice(0, 10);
-    return new Response('\uFEFF' + lines.join('\r\n'), {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/csv; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'Content-Disposition': `attachment; filename="tha-den-${ngay}.csv"`,
-        ...CORS_HEADERS
-      }
-    });
-  }
-
-  if (sub === 'xuat-all.csv' && request.method === 'GET') {
+  if (sub === 'xuat-khach.csv' && request.method === 'GET') {
     const [denRes, lcRes] = await Promise.all([
       env.DB.prepare('SELECT * FROM den ORDER BY id ASC').all(),
       env.DB.prepare('SELECT * FROM luot_choi ORDER BY id ASC').all().catch(() => ({ results: [] }))
     ]);
+    const list = gomTheoKhach(denRes.results || [], lcRes.results || []);
     const tenKieu = { 'den-troi': 'Đèn trời', 'den-do': 'Đèn trời đỏ', 'hoa-dang': 'Hoa đăng' };
-    const tenGame = { 'lac-que': 'Lắc quẻ đầu năm', 'thay-do': 'Thầy Đồ AI' };
-    const all = [];
-    for (const r of (lcRes.results || [])) {
-      all.push({
-        ts: new Date(r.tao_luc).getTime(),
-        game: tenGame[r.game] || r.game,
-        gio: gioVN(r.tao_luc),
-        ten: r.ten || '',
-        sdt: '',
-        kq: r.ket_qua || '',
-        ct: r.chi_tiet || '',
-        booth: r.booth || '',
-        loc: ''
-      });
-    }
-    for (const r of (denRes.results || [])) {
-      all.push({
-        ts: new Date(r.tao_luc).getTime(),
-        game: 'Thả đèn ước nguyện',
-        gio: gioVN(r.tao_luc),
-        ten: r.ten || '',
-        sdt: r.sdt || '',
-        kq: r.uoc || '',
-        ct: tenKieu[r.kieu] || r.kieu,
-        booth: r.booth || '',
-        loc: r.nhan_loc ? 'Có' : 'Không (Lần ' + r.lan_thu + ')'
-      });
-    }
-    all.sort((a, b) => a.ts - b.ts);
-    const head = ['STT', 'Game', 'Thời gian', 'Họ tên', 'Số điện thoại', 'Kết quả / Điều ước', 'Chi tiết / Kiểu đèn', 'Booth', 'Nhận lộc'];
+    const head = [
+      'STT', 'Thời gian gần nhất', 'Họ tên', 'Số điện thoại', 'Tiến độ',
+      '1. Lắc quẻ', 'Ngày sinh & Tuổi',
+      '2. Thầy Đồ AI (Chữ)', 'Thơ lục bát',
+      '3. Thả đèn (Điều ước)', 'Kiểu đèn', 'Số đèn', 'Nhận lộc', 'Booth'
+    ];
     const lines = [head.map(oCsv).join(',')];
-    all.forEach((x, idx) => {
+    list.forEach((c, idx) => {
       lines.push(
-        [idx + 1, x.game, x.gio, x.ten].map(oCsv)
-          .concat(x.sdt ? '="' + x.sdt + '"' : '""')
-          .concat([x.kq, x.ct, x.booth, x.loc].map(oCsv))
+        [idx + 1, gioVN(c.t), c.ten || ''].map(oCsv)
+          .concat(c.sdt ? '="' + c.sdt + '"' : '""')
+          .concat([
+            c.soGame + '/3',
+            c.lacQue ? c.lacQue.ketQua : '',
+            c.lacQue ? c.lacQue.chiTiet : '',
+            c.thayDo ? c.thayDo.ketQua : '',
+            c.thayDo ? c.thayDo.chiTiet : '',
+            c.thaDen ? c.thaDen.uoc : '',
+            c.thaDen ? (tenKieu[c.thaDen.kieu] || c.thaDen.kieu) : '',
+            c.soDen || 0,
+            c.nhanLoc ? 'Đã nhận' : (c.thaDen ? 'Không' : ''),
+            c.booth || ''
+          ].map(oCsv))
           .join(',')
       );
     });
@@ -203,7 +222,7 @@ export async function onRequest({ request, env, params }) {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Cache-Control': 'no-store',
-        'Content-Disposition': `attachment; filename="go-tet-3-game-${ngay}.csv"`,
+        'Content-Disposition': `attachment; filename="go-tet-khach-hang-${ngay}.csv"`,
         ...CORS_HEADERS
       }
     });
@@ -216,15 +235,18 @@ export async function onRequest({ request, env, params }) {
     ]);
     const denRows = denRes.results || [];
     const lcRows = lcRes.results || [];
+    const khachHang = gomTheoKhach(denRows, lcRows);
     const ngay = new Date().toISOString().slice(0, 10);
     const payload = {
       exported_at: new Date().toISOString(),
       database: 'tet2026-tha-den (Cloudflare D1)',
       summary: {
+        tong_khach: khachHang.length,
         tha_den: denRows.length,
         lac_que: lcRows.filter((x) => x.game === 'lac-que').length,
         thay_do: lcRows.filter((x) => x.game === 'thay-do').length
       },
+      khach_hang: khachHang,
       den: denRows,
       luot_choi: lcRows
     };
@@ -262,7 +284,8 @@ export async function onRequest({ request, env, params }) {
       '  lan_thu INTEGER NOT NULL DEFAULT 1,',
       '  nhan_loc INTEGER NOT NULL DEFAULT 0,',
       '  ip TEXT DEFAULT \'\',',
-      '  ua TEXT DEFAULT \'\'',
+      '  ua TEXT DEFAULT \'\',',
+      '  sid TEXT DEFAULT \'\'',
       ');',
       'CREATE TABLE IF NOT EXISTS luot_choi (',
       '  id INTEGER PRIMARY KEY AUTOINCREMENT,',
@@ -272,21 +295,23 @@ export async function onRequest({ request, env, params }) {
       '  ket_qua TEXT DEFAULT \'\',',
       '  chi_tiet TEXT DEFAULT \'\',',
       '  booth TEXT DEFAULT \'\',',
-      '  ip TEXT DEFAULT \'\'',
+      '  ip TEXT DEFAULT \'\',',
+      '  sid TEXT DEFAULT \'\',',
+      '  sdt TEXT DEFAULT \'\'',
       ');',
       ''
     ];
     for (const r of denRows) {
       lines.push(
-        `INSERT INTO den (id, tao_luc, ten, sdt, uoc, kieu, booth, an, lan_thu, nhan_loc, ip, ua) VALUES (` +
+        `INSERT INTO den (id, tao_luc, ten, sdt, uoc, kieu, booth, an, lan_thu, nhan_loc, ip, ua, sid) VALUES (` +
         `${Number(r.id)}, ${sq(r.tao_luc)}, ${sq(r.ten)}, ${sq(r.sdt)}, ${sq(r.uoc)}, ${sq(r.kieu)}, ${sq(r.booth || '')}, ` +
-        `${r.an ? 1 : 0}, ${Number(r.lan_thu) || 1}, ${r.nhan_loc ? 1 : 0}, ${sq(r.ip || '')}, ${sq(r.ua || '')});`
+        `${r.an ? 1 : 0}, ${Number(r.lan_thu) || 1}, ${r.nhan_loc ? 1 : 0}, ${sq(r.ip || '')}, ${sq(r.ua || '')}, ${sq(r.sid || '')});`
       );
     }
     for (const r of lcRows) {
       lines.push(
-        `INSERT INTO luot_choi (id, tao_luc, game, ten, ket_qua, chi_tiet, booth, ip) VALUES (` +
-        `${Number(r.id)}, ${sq(r.tao_luc)}, ${sq(r.game)}, ${sq(r.ten || '')}, ${sq(r.ket_qua || '')}, ${sq(r.chi_tiet || '')}, ${sq(r.booth || '')}, ${sq(r.ip || '')});`
+        `INSERT INTO luot_choi (id, tao_luc, game, ten, ket_qua, chi_tiet, booth, ip, sid, sdt) VALUES (` +
+        `${Number(r.id)}, ${sq(r.tao_luc)}, ${sq(r.game)}, ${sq(r.ten || '')}, ${sq(r.ket_qua || '')}, ${sq(r.chi_tiet || '')}, ${sq(r.booth || '')}, ${sq(r.ip || '')}, ${sq(r.sid || '')}, ${sq(r.sdt || '')});`
       );
     }
     return new Response(lines.join('\n') + '\n', {

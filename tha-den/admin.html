@@ -120,17 +120,16 @@ tr.an td:last-child{opacity:1}
  </div>
 
  <div class="tabs" id="tabs" role="tablist">
-  <button type="button" class="tab on" data-tab="tha-den">🏮 Thả đèn (<span id="cnt-den">0</span>)</button>
-  <button type="button" class="tab" data-tab="lac-que">🎋 Lắc quẻ (<span id="cnt-lq">0</span>)</button>
-  <button type="button" class="tab" data-tab="thay-do">🖌️ Thầy Đồ AI (<span id="cnt-td">0</span>)</button>
+  <button type="button" class="tab on" data-tab="khach">👥 Theo khách hàng · SĐT (<span id="cnt-kh">0</span>)</button>
+  <button type="button" class="tab" data-tab="tha-den">🏮 Kiểm duyệt đèn trên trời (<span id="cnt-den">0</span>)</button>
  </div>
 
  <div class="tools" style="margin-top:8px">
-  <h2 id="list-title">Danh sách Thả đèn</h2>
-  <input id="tim" placeholder="Tìm theo tên, số điện thoại hoặc kết quả…" aria-label="Tìm">
-  <select id="loc-an" aria-label="Lọc"><option value="">Tất cả</option><option value="hien">Đang hiện</option><option value="an">Đã ẩn</option></select>
-  <button class="pri" id="b-xuat-all">Excel 3 Game (CSV)</button>
-  <button class="sec" id="b-xuat">Excel Thả đèn</button>
+  <h2 id="list-title">Hành trình khách hàng (Gộp 3 game)</h2>
+  <input id="tim" placeholder="Tìm theo tên, SĐT, quẻ, chữ hoặc điều ước…" aria-label="Tìm">
+  <select id="loc-kh" aria-label="Lọc khách"><option value="">Tất cả khách</option><option value="co-sdt">Đã có SĐT</option><option value="du-3">Đủ 3/3 game</option><option value="chua-sdt">Chưa nhập SĐT</option></select>
+  <select id="loc-an" aria-label="Lọc đèn" hidden><option value="">Tất cả đèn</option><option value="hien">Đang hiện</option><option value="an">Đã ẩn</option></select>
+  <button class="pri" id="b-xuat-kh">Tải Excel Theo Khách (CSV)</button>
   <button class="sec" id="b-xuat-json">DB (JSON)</button>
   <button class="sec" id="b-xuat-sql">DB (SQL)</button>
  </div>
@@ -154,7 +153,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const ngayVN = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
 let KEY = '';
 try { KEY = sessionStorage.getItem('thaDenKey') || ''; } catch (e) {}
-let DS = [], LC = [], TK = null, MAU = null, TAB = 'tha-den';
+let DS = [], KH = [], TK = null, MAU = null, TAB = 'khach';
 
 /* ---------- dữ liệu mẫu (chế độ demo: thêm ?demo=1) ---------- */
 function taoMau() {
@@ -201,14 +200,14 @@ async function goi(path, opt) {
   return r;
 }
 async function tai() {
-  if (DEMO) { if (!MAU) MAU = taoMau(); TK = thongKeMau(MAU); DS = MAU; LC = []; }
+  if (DEMO) { if (!MAU) MAU = taoMau(); TK = thongKeMau(MAU); DS = MAU; KH = []; }
   else {
-    const [tk, ds, lc] = await Promise.all([
+    const [tk, ds, kh] = await Promise.all([
       goi('thong-ke').then((r) => r.json()),
       goi('den').then((r) => r.json()),
-      goi('luot-choi').then((r) => r.json()).catch(() => ({ luotChoi: [] }))
+      goi('khach-hang').then((r) => r.json()).catch(() => ({ khachHang: [] }))
     ]);
-    TK = tk; DS = ds.den || []; LC = lc.luotChoi || [];
+    TK = tk; DS = ds.den || []; KH = kh.khachHang || [];
   }
   veSo(); veBieuDo(); ve();
   $('#cap-nhat').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -223,9 +222,8 @@ function veSo() {
   $('#k-tong-nay').textContent = '+' + fmt(t.homNay) + ' hôm nay';
   $('#k-loc-nay').textContent = '+' + fmt(t.locHomNay) + ' hôm nay';
   $('#k-khach-tl').textContent = t.khach ? 'trung bình ' + (t.tong / t.khach).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' đèn/khách' : '';
+  $('#cnt-kh').textContent = fmt(KH.length);
   $('#cnt-den').textContent = fmt(DS.length);
-  $('#cnt-lq').textContent = fmt(LC.filter((x) => x.game === 'lac-que').length);
-  $('#cnt-td').textContent = fmt(LC.filter((x) => x.game === 'thay-do').length);
   const dbB = $('#db-badge');
   if (dbB) {
     const mapDb = { d1: 'Cloudflare D1', postgres: 'Postgres', 'bo-nho': 'Bộ nhớ tạm', mau: 'Dữ liệu mẫu' };
@@ -270,10 +268,32 @@ function veBieuDo() {
   ngang($('#c-booth'), (t.theoBooth || []).map((b) => ({ ten: b.booth, n: b.n })));
 }
 function ve() {
-  const q = $('#tim').value.trim().toLowerCase(), f = $('#loc-an').value;
+  const q = $('#tim').value.trim().toLowerCase(), f = $('#loc-an').value, fk = $('#loc-kh').value;
+  $('#loc-kh').hidden = TAB !== 'khach';
   $('#loc-an').hidden = TAB !== 'tha-den';
-  if (TAB === 'tha-den') {
-    $('#list-title').textContent = 'Danh sách Thả đèn';
+  if (TAB === 'khach') {
+    $('#list-title').textContent = 'Hành trình khách hàng (Gộp 3 game theo SĐT)';
+    $('#th').innerHTML = '<tr><th>#</th><th>Thời gian</th><th>Khách hàng (SĐT)</th><th>Tiến độ</th><th>1. Lắc quẻ</th><th>2. Thầy Đồ AI</th><th>3. Thả đèn & Lộc</th><th>Booth</th></tr>';
+    const rows = KH.filter((c) => {
+      if (fk === 'co-sdt' && !c.sdt) return false;
+      if (fk === 'chua-sdt' && c.sdt) return false;
+      if (fk === 'du-3' && c.soGame < 3) return false;
+      if (!q) return true;
+      const hay = [c.ten, c.sdt, c.booth, c.lacQue && c.lacQue.ketQua, c.lacQue && c.lacQue.chiTiet, c.thayDo && c.thayDo.ketQua, c.thayDo && c.thayDo.chiTiet, c.thaDen && c.thaDen.uoc].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+    $('#tb').innerHTML = rows.slice(0, 300).map((c, idx) => `<tr>
+      <td class="n">${idx + 1}</td>
+      <td class="t">${new Date(c.t).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</td>
+      <td><b>${esc(c.ten || '(Chưa rõ tên)')}</b><br><small style="color:${c.sdt ? 'var(--gold2)' : 'var(--mute)'}">${c.sdt ? esc(c.sdt) : 'Chưa nhập SĐT'}</small></td>
+      <td><span class="tag${c.soGame === 3 ? ' loc' : ''}">${c.soGame}/3 game</span></td>
+      <td>${c.lacQue ? `<b>${esc(c.lacQue.ketQua)}</b><br><small style="color:var(--mute)">${esc(c.lacQue.chiTiet)}</small>` : '<span style="color:var(--mute)">—</span>'}</td>
+      <td>${c.thayDo ? `<b>${esc(c.thayDo.ketQua)}</b><br><small style="color:var(--mute)">${esc(c.thayDo.chiTiet)}</small>` : '<span style="color:var(--mute)">—</span>'}</td>
+      <td>${c.thaDen ? `<b>${esc(c.thaDen.uoc)}</b><br>${c.nhanLoc ? '<span class="tag loc">Đã nhận lộc</span>' : '<span class="tag">Đã thả (' + c.soDen + ')</span>'}` : '<span style="color:var(--mute)">—</span>'}</td>
+      <td class="b">${esc(c.booth || '')}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:20px">Chưa có dữ liệu khách hàng</td></tr>';
+    $('#it').textContent = rows.length > 300 ? 'Đang hiện 300/' + fmt(rows.length) + ' khách hàng mới nhất. Tải Excel để xem đủ.' : fmt(rows.length) + ' khách hàng';
+  } else {
+    $('#list-title').textContent = 'Kiểm duyệt đèn trên bầu trời';
     $('#th').innerHTML = '<tr><th>#</th><th>Thời gian</th><th>Khách</th><th>Điều ước</th><th>Lộc</th><th>Booth</th><th></th></tr>';
     const rows = DS.filter((d) => (!q || (d.ten + ' ' + d.sdt + ' ' + d.uoc).toLowerCase().includes(q)) && (!f || (f === 'an') === d.an));
     $('#tb').innerHTML = rows.slice(0, 300).map((d) => `<tr class="${d.an ? 'an' : ''}">
@@ -284,22 +304,7 @@ function ve() {
       <td>${d.nhanLoc ? '<span class="tag loc">Đã nhận</span>' : '<span class="tag">Lần ' + d.lanThu + '</span>'}</td>
       <td class="b">${esc(d.booth || '')}</td>
       <td><button class="sec mini" data-id="${d.id}" data-an="${d.an ? 0 : 1}">${d.an ? 'Hiện lại' : 'Ẩn'}</button></td></tr>`).join('');
-    $('#it').textContent = rows.length > 300 ? 'Đang hiện 300/' + fmt(rows.length) + ' dòng mới nhất. Tải file để xem đủ.' : fmt(rows.length) + ' dòng';
-  } else {
-    const isLq = TAB === 'lac-que';
-    $('#list-title').textContent = isLq ? 'Danh sách Lắc quẻ' : 'Danh sách Thầy Đồ AI';
-    $('#th').innerHTML = isLq
-      ? '<tr><th>#</th><th>Thời gian</th><th>Khách</th><th>Quẻ rút được</th><th>Ngày sinh & Tuổi</th><th>Booth</th></tr>'
-      : '<tr><th>#</th><th>Thời gian</th><th>Khách</th><th>Chữ thư pháp</th><th>Thơ lục bát</th><th>Booth</th></tr>';
-    const rows = LC.filter((d) => d.game === TAB && (!q || (d.ten + ' ' + d.ketQua + ' ' + d.chiTiet).toLowerCase().includes(q)));
-    $('#tb').innerHTML = rows.slice(0, 300).map((d) => `<tr>
-      <td class="n">${d.id}</td>
-      <td class="t">${new Date(d.t).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</td>
-      <td>${esc(d.ten || '(ẩn danh)')}</td>
-      <td class="uoc">${esc(d.ketQua)}</td>
-      <td style="color:var(--mute)">${esc(d.chiTiet)}</td>
-      <td class="b">${esc(d.booth || '')}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:20px">Chưa có lượt chơi nào được ghi nhận</td></tr>';
-    $('#it').textContent = fmt(rows.length) + ' lượt';
+    $('#it').textContent = rows.length > 300 ? 'Đang hiện 300/' + fmt(rows.length) + ' đèn mới nhất.' : fmt(rows.length) + ' đèn';
   }
 }
 
@@ -327,7 +332,7 @@ $('#tabs').addEventListener('click', (e) => {
   $('#tabs').querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b));
   ve();
 });
-$('#tim').addEventListener('input', ve); $('#loc-an').addEventListener('change', ve);
+$('#tim').addEventListener('input', ve); $('#loc-an').addEventListener('change', ve); $('#loc-kh').addEventListener('change', ve);
 async function taiFile(path, name) {
   try {
     const r = await goi(path); const blob = await r.blob();
@@ -335,8 +340,7 @@ async function taiFile(path, name) {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (err) { if (err.auth) thoat(err.message); }
 }
-$('#b-xuat-all').addEventListener('click', () => taiFile('xuat-all.csv', 'go-tet-3-game-' + new Date().toISOString().slice(0, 10) + '.csv'));
-$('#b-xuat').addEventListener('click', () => taiFile('xuat.csv', 'tha-den-' + new Date().toISOString().slice(0, 10) + '.csv'));
+$('#b-xuat-kh').addEventListener('click', () => taiFile('xuat-khach.csv', 'go-tet-khach-hang-' + new Date().toISOString().slice(0, 10) + '.csv'));
 $('#b-xuat-json').addEventListener('click', () => taiFile('xuat.json', 'go-tet-db-' + new Date().toISOString().slice(0, 10) + '.json'));
 $('#b-xuat-sql').addEventListener('click', () => taiFile('xuat.sql', 'go-tet-db-' + new Date().toISOString().slice(0, 10) + '.sql'));
 $('#b-moi').addEventListener('click', () => tai().catch((err) => err.auth && thoat(err.message)));
@@ -348,7 +352,7 @@ $('#f-login').addEventListener('submit', async (e) => {
   try { await tai(); try { sessionStorage.setItem('thaDenKey', KEY); } catch (e2) {} vao(); }
   catch (err) { thoat(err.auth ? err.message : 'Không kết nối được máy chủ.'); }
 });
-if (DEMO) { $('#note-demo').hidden = false; $('#b-xuat').hidden = true; $('#b-thoat').hidden = true; tai().then(vao); }
+if (DEMO) { $('#note-demo').hidden = false; $('#b-xuat-kh').hidden = true; $('#b-thoat').hidden = true; tai().then(vao); }
 else if (KEY) tai().then(vao).catch(() => thoat());
 setInterval(() => { if (KEY && !DEMO && !$('#main').hidden) tai().catch((err) => err.auth && thoat(err.message)); }, 30000);
 }

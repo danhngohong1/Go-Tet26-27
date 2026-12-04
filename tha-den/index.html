@@ -267,6 +267,8 @@ const CONFIG = {
    ===================================================================== */
 const qs = new URLSearchParams(location.search);
 const BOOTH = (qs.get('booth') || '').slice(0, 40);
+let SESSION_ID = (qs.get('sid') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+if (!SESSION_ID) { try { const fl = JSON.parse(sessionStorage.getItem('gotet_flow') || '{}'); if (fl.sid) SESSION_ID = String(fl.sid).slice(0, 32); } catch (e) {} }
 // Ép chạy chế độ demo: thêm ?demo=1 vào link (hoặc đặt window.THA_DEN_DEMO = true trước script)
 const EP_DEMO = qs.get('demo') === '1' || window.THA_DEN_DEMO === true;
 // Bản nhúng (ví dụ xem thử trong khung khác): ẩn nút tải/chia sẻ và link sang game khác
@@ -1074,7 +1076,7 @@ async function tha() {
   const e = { id: 0, ten: f.ten, uoc: f.chu, kieu: f.kieu, mine: true };
   // gửi lên máy chủ song song với hiệu ứng bay
   const uocGui = S.cauChuc && S.chu ? (S.uoc + ' · Chữ ' + S.chu).slice(0, 210) : S.uoc;
-  const body = { ten: S.ten, sdt: S.sdt, uoc: uocGui, kieu: S.kieu, booth: BOOTH, dongY: true };
+  const body = { ten: S.ten, sdt: S.sdt, uoc: uocGui, kieu: S.kieu, booth: BOOTH, dongY: true, sid: SESSION_ID || '' };
   const gui = guiDen(body).catch((err) => ({ ok: false, mang: true }));
   const den = SCENE.them(Object.assign({}, e), false);
   den.alt = .55; den.x = clamp(.5 + rnd(-.18, .18), .15, .85); den.sd = 1;
@@ -1224,7 +1226,7 @@ function apDungCheDoCauChuc(bat, imgUrl) {
   }
 }
 function nguoiTiep() {
-  S.ten = S.sdt = S.uoc = S.uocThem = ''; S.chu = S.c1 = S.c2 = ''; S.lienImg = null; S.kieu = 'den-troi'; S.ketQua = null; SCENE.focus = null;
+  S.ten = S.sdt = S.uoc = S.uocThem = ''; S.chu = S.c1 = S.c2 = ''; S.lienImg = null; S.kieu = 'den-troi'; S.ketQua = null; SCENE.focus = null; SESSION_ID = '';
   apDungCheDoCauChuc(false);
   $('#f-ten').reset(); $('#f-uoc').reset(); $('#c-uoc').textContent = '0/60'; ['ten', 'sdt', 'dy', 'uoc'].forEach((x) => loi(x));
   $('#dk').classList.remove('on'); veNutKieu();

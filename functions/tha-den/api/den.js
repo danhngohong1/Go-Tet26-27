@@ -57,6 +57,7 @@ export async function onRequestPost({ request, env }) {
 
   const ip = request.headers.get('cf-connecting-ip') || (request.headers.get('x-forwarded-for') || '').split(',')[0].trim();
   const ua = String(request.headers.get('user-agent') || '').slice(0, 200);
+  const sid = String(b.sid || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
 
   const cntRow = await env.DB.prepare('SELECT COUNT(*) AS n FROM den WHERE sdt = ?').bind(sdt).first();
   const lanThu = (Number(cntRow?.n) || 0) + 1;
@@ -64,8 +65,12 @@ export async function onRequestPost({ request, env }) {
   const taoLuc = new Date().toISOString();
 
   const row = await env.DB.prepare(
-    'INSERT INTO den (tao_luc, ten, sdt, uoc, kieu, booth, lan_thu, nhan_loc, ip, ua) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *'
-  ).bind(taoLuc, ten, sdt, uoc, kieu, booth, lanThu, nhanLoc, ip, ua).first();
+    'INSERT INTO den (tao_luc, ten, sdt, uoc, kieu, booth, lan_thu, nhan_loc, ip, ua, sid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *'
+  ).bind(taoLuc, ten, sdt, uoc, kieu, booth, lanThu, nhanLoc, ip, ua, sid).first();
+
+  if (sid) {
+    await env.DB.prepare("UPDATE luot_choi SET sdt = ? WHERE sid = ? AND (sdt IS NULL OR sdt = '')").bind(sdt, sid).run().catch(() => {});
+  }
 
   const tk = await layTongVaKieu(env.DB);
   return jsonRes({
