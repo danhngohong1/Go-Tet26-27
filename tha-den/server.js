@@ -229,7 +229,7 @@ async function xuLy(req, res) {
     if (!ten) return guiJson(res, 400, { ok: false, loi: 'ten', thongBao: 'Họ tên chưa hợp lệ.' });
     if (!sdt) return guiJson(res, 400, { ok: false, loi: 'sdt', thongBao: 'Số điện thoại chưa đúng.' });
     if (b.dongY !== true) return guiJson(res, 400, { ok: false, loi: 'dong-y', thongBao: 'Bạn cần đồng ý điều khoản.' });
-    if (uoc.length < 2 || uoc.length > 60) return guiJson(res, 400, { ok: false, loi: 'uoc', thongBao: 'Điều ước từ 2 đến 60 ký tự.' });
+    if (uoc.length < 2 || uoc.length > 220) return guiJson(res, 400, { ok: false, loi: 'uoc', thongBao: 'Nội dung trên đèn từ 2 đến 220 ký tự.' });
     if (KD.kiemTra(ten) || KD.kiemTra(uoc)) {
       return guiJson(res, 400, { ok: false, loi: 'kiem-duyet', thongBao: 'Điều ước chưa phù hợp để thả lên bầu trời chung. Bạn viết lại giúp nhé.' });
     }

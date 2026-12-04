@@ -236,7 +236,8 @@ h1{font-family:'Playfair Display',Georgia,serif;font-weight:700;line-height:1.05
   <div class="rod"></div>
  </section>
  <div class="row ovbtns" id="ovBtns">
-  <button class="btn sm" type="button" id="photo">Chụp ảnh kỷ niệm với thầy</button>
+  <a class="btn sm" id="goThaDen" href="../tha-den/" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px">🏮 Mang câu chúc đi Thả đèn →</a>
+  <button class="btn sm alt" type="button" id="photo">Chụp ảnh kỷ niệm với thầy</button>
   <button class="btn sm alt" type="button" id="save">Lưu ảnh chữ</button>
   <button class="btn sm fb" type="button" id="ovFb"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V21h3.3z"/></svg>Share Facebook</button>
   <button class="btn sm th" type="button" id="ovTh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.7 11.4c-.1-.1-.2-.1-.3-.2-.2-1.8-1.2-2.9-3-2.9-1.1 0-2 .5-2.6 1.3l1.3.9c.4-.5 1-.7 1.5-.7.9 0 1.4.4 1.5 1.3-.6-.1-1.3-.1-2 0-1.9.1-3.1 1.2-3 2.8.1 1.6 1.4 2.7 3.1 2.6 1.3-.1 2.2-.6 2.8-1.5.4-.6.6-1.3.7-2.2.8.5 1.3 1.2 1.3 2.2 0 1.9-1.6 3.4-4.7 3.4-3.4 0-5.7-2.3-5.7-6.4s2.3-6.4 5.7-6.4c2.8 0 4.6 1.3 5.2 3.5l1.6-.4C18.2 5.6 15.8 4 12.3 4 7.8 4 4.8 7.1 4.8 12s3 8 7.5 8c4.1 0 6.4-2.2 6.4-5.1 0-1.8-1.1-3-3-3.5zm-3.2 3.6c-.9.1-1.6-.3-1.6-1 0-.7.6-1.2 1.7-1.3.6 0 1.1 0 1.6.1-.2 1.4-.8 2.1-1.7 2.2z"/></svg>Share Threads</button>
@@ -613,14 +614,25 @@ async function handleNameSpeech(raw){
  const n=g.name||"Bạn Trẻ";
  onName(n,raw);
 }
-function askWish(){
+function askWish(autoMic){
  const c=compose(`${micBlock("Bấm để nói điều con cầu")}<div class="chips">${CATS.map(([k,l])=>`<button class="chip" type="button" data-k="${k}">${l}</button>`).join("")}</div>`);
- c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{micStop(true);onCat(b.dataset.k)});
- wireMic(c,t=>{const k=catFromSpeech(t);state.wishSaid=t;onCat(k,t)},true);
+ c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{unlockAudio();unlockMusic();micStop(true);hush();onCat(b.dataset.k)});
+ wireMic(c,t=>{const k=catFromSpeech(t);state.wishSaid=t;onCat(k,t)},autoMic!==false);
 }
-async function startChat(){
+const PAGE_QS=new URLSearchParams(location.search);
+let PREFILL_NAME=(PAGE_QS.get("ten")||"").trim().slice(0,24);
+const BOOTH_ID=(PAGE_QS.get("booth")||"").trim().slice(0,40);
+async function startChat(prefillName){
  hush();log.innerHTML="";state={};pulse("wave",2000);$("vStart").hidden=true;$("vChat").hidden=false;$("vChat").classList.add("fade");
  compose('<p class="wait">Thầy đang nhìn con…</p>');
+ const pName=(typeof prefillName==="string"?prefillName:"").trim();
+ if(pName){
+  state.name=cap(pName).slice(0,24);
+  thay(`À, ${state.name}! Cái tên đẹp lắm. Thế năm mới này, con đang muốn cầu điều gì?`,state.name,"name_ok");
+  await wait(420);
+  askWish(false);armIdle();
+  return;
+ }
  await thay("Chúc mừng năm mới! Thầy là ông đồ, ngồi cho chữ ở đây. Con tên là gì nào?",null,"greet");
  askNameAgain();armIdle();
 }
@@ -770,7 +782,19 @@ function fillLien(r){
  el.textContent="";let n=0;words.forEach(w=>{const s=document.createElement("span");[...w].forEach(ch=>{const k=document.createElement("span");k.className="k";k.textContent=ch;k.style.setProperty("--d",(n++*.3)+"s");s.appendChild(k)});el.appendChild(s)});el.dataset.n=n;
  $("l1").textContent=r.c1;$("l2").textContent=r.c2;$("tang").textContent=`Thầy tặng ${r.name} · Xuân Đinh Mùi`;
 }
-function handOver(r){
+ function handOver(r){
+ const goTd=$("goThaDen");
+ if(goTd&&r){
+  const p=new URLSearchParams();
+  if(r.name)p.set("ten",r.name);
+  if(r.chu)p.set("chu",r.chu);
+  if(r.c1)p.set("c1",r.c1);
+  if(r.c2)p.set("c2",r.c2);
+  p.set("from","thay-do-ai");
+  if(BOOTH_ID)p.set("booth",BOOTH_ID);
+  goTd.href="../tha-den/?"+p.toString();
+  try{sessionStorage.setItem("gotet_flow",JSON.stringify({ten:r.name||"",chu:r.chu||"",c1:r.c1||"",c2:r.c2||"",from:"thay-do-ai",ts:Date.now()}))}catch(e){}
+ }
  const ov=$("ov"),g=$("gift");$("ovBtns").classList.remove("on");ov.hidden=false;ov.classList.remove("dim-in");void ov.offsetWidth;ov.classList.add("dim-in");
  ovLine(r.y||"Giữ chữ này bên mình, may mắn theo con cả năm.",true);
  const hr=TH.querySelector(".giftroll").getBoundingClientRect(),to=g.getBoundingClientRect();
@@ -1138,7 +1162,7 @@ paintCount();
 
 /* tự quay về màn hình chờ sau 2 phút không ai chạm */
 function armIdle(){clearTimeout(idle);idle=setTimeout(reset,120000)}
-function reset(){clearTimeout(idle);micStop(true);hush();try{MU.pause()}catch(e){}TH.classList.remove("inked","give","write","vuot");$("modal").hidden=true;$("ov").hidden=true;last=null;state={};log.innerHTML="";$("composer").innerHTML="";$("vChat").hidden=true;$("vStart").hidden=false}
+function reset(){clearTimeout(idle);micStop(true);hush();try{MU.pause()}catch(e){}TH.classList.remove("inked","give","write","vuot");$("modal").hidden=true;$("ov").hidden=true;last=null;state={};PREFILL_NAME="";log.innerHTML="";$("composer").innerHTML="";$("vChat").hidden=true;$("vStart").hidden=false}
 ["pointerdown","keydown"].forEach(e=>document.addEventListener(e,()=>{if(tapCb){$("tapVoice").hidden=true;const c=tapCb;tapCb=null;c()}if($("vStart").hidden)armIdle()}));
 
 /* nhạc nền Tết + tiếng bấm nút */
@@ -1164,7 +1188,8 @@ async function sfxLoad(){const a=ac();if(!a)return;for(const k in SFX_SRC){if(SF
 function sfx(k,vol){const a=ac();if(!a||!SFX[k]||(!musicOn&&!voiceOn))return;try{const s=a.createBufferSource(),g=a.createGain();g.gain.value=vol||.6;s.buffer=SFX[k];s.connect(g);g.connect(a.destination);s.start()}catch(e){}}
 $("musicBtn").onclick=()=>{musicOn=!musicOn;$("musicBtn").textContent=musicOn?"Tắt nhạc":"Bật nhạc";$("musicBtn").setAttribute("aria-pressed",musicOn);if(musicOn)startBg().then(nhacHint);else{duck();setTimeout(()=>{if(!musicOn)stopBg()},900)}nhacHint()};
 $("tapVoice").onclick=()=>{$("tapVoice").hidden=true;const c=tapCb;tapCb=null;c&&c()};
-$("goChat").onclick=()=>{unlockAudio();unlockMusic();ac();startBg();startChat()};
+$("goChat").onclick=()=>{unlockAudio();unlockMusic();ac();startBg();startChat(PREFILL_NAME)};
+if(PREFILL_NAME){setTimeout(()=>startChat(PREFILL_NAME),120)}
 $("again").onclick=async()=>{hush();$("ov").hidden=true;me("Thầy cho con xin thêm một chữ nữa ạ.");compose('<p class="wait">Thầy đang hạ bút…</p>');await thay("Được, thầy viết thêm cho con một chữ nữa.",null,"again");write()};
 $("next").onclick=reset;
 $("save").onclick=saveImage;
