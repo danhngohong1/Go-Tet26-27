@@ -394,6 +394,7 @@ function fill(){
   if(curQs.get("api"))p.set("api",curQs.get("api"));
   go.href="../thay-do-ai/?"+p.toString();
   try{sessionStorage.setItem("gotet_flow",JSON.stringify({ten:state.name,from:"lac-que",que:q&&q.ten||"",ts:Date.now()}))}catch(e){}
+  try{fetch("../api/log",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({game:"lac-que",ten:state.name||"",ketQua:`Quẻ ${no} · ${q.ten} (${q.bac})`,chiTiet:`Sinh ${state.dob} · Tuổi ${state.cc}`,booth:curQs.get("booth")||""})}).catch(()=>{})}catch(e){}
  }
  $("card").style.animation="none";void $("card").offsetWidth;$("card").style.animation="";
 }

@@ -793,6 +793,7 @@ function fillLien(r){
   if(BOOTH_ID)p.set("booth",BOOTH_ID);
   goTd.href="../tha-den/?"+p.toString();
   try{sessionStorage.setItem("gotet_flow",JSON.stringify({ten:r.name||"",chu:r.chu||"",c1:r.c1||"",c2:r.c2||"",from:"thay-do-ai",ts:Date.now()}))}catch(e){}
+  try{fetch("../api/log",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({game:"thay-do",ten:r.name||"",ketQua:r.chu?"Chữ "+r.chu:"",chiTiet:[r.c1,r.c2].filter(Boolean).join(" / "),booth:BOOTH_ID||""})}).catch(()=>{})}catch(e){}
  }
  const ov=$("ov"),g=$("gift");$("ovBtns").classList.remove("on");ov.hidden=false;ov.classList.remove("dim-in");void ov.offsetWidth;ov.classList.add("dim-in");
  ovLine(r.y||"Giữ chữ này bên mình, may mắn theo con cả năm.",true);
