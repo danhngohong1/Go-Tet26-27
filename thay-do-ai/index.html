@@ -241,7 +241,6 @@ h1{font-family:'Playfair Display',Georgia,serif;font-weight:700;line-height:1.05
   <button class="btn sm alt" type="button" id="save">Lưu ảnh chữ</button>
   <button class="btn sm fb" type="button" id="ovFb"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V21h3.3z"/></svg>Share Facebook</button>
   <button class="btn sm th" type="button" id="ovTh"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.7 11.4c-.1-.1-.2-.1-.3-.2-.2-1.8-1.2-2.9-3-2.9-1.1 0-2 .5-2.6 1.3l1.3.9c.4-.5 1-.7 1.5-.7.9 0 1.4.4 1.5 1.3-.6-.1-1.3-.1-2 0-1.9.1-3.1 1.2-3 2.8.1 1.6 1.4 2.7 3.1 2.6 1.3-.1 2.2-.6 2.8-1.5.4-.6.6-1.3.7-2.2.8.5 1.3 1.2 1.3 2.2 0 1.9-1.6 3.4-4.7 3.4-3.4 0-5.7-2.3-5.7-6.4s2.3-6.4 5.7-6.4c2.8 0 4.6 1.3 5.2 3.5l1.6-.4C18.2 5.6 15.8 4 12.3 4 7.8 4 4.8 7.1 4.8 12s3 8 7.5 8c4.1 0 6.4-2.2 6.4-5.1 0-1.8-1.1-3-3-3.5zm-3.2 3.6c-.9.1-1.6-.3-1.6-1 0-.7.6-1.2 1.7-1.3.6 0 1.1 0 1.6.1-.2 1.4-.8 2.1-1.7 2.2z"/></svg>Share Threads</button>
-  <button class="btn sm alt" type="button" id="again">Xin chữ khác</button>
   <button class="btn sm alt" type="button" id="next">Người tiếp theo</button>
  </div>
  <input type="file" id="cam" accept="image/*" capture="user" hidden>
@@ -1101,13 +1100,25 @@ function uploadShareCanvas(c,name,item){
  })();
  return c._shareProm;
 }
+function saveLienCanvas(c){
+ if(!c)return;
+ try{
+  const tw=540,th=Math.round(tw*(c.height/c.width));
+  const m=document.createElement("canvas");m.width=tw;m.height=th;
+  m.getContext("2d").drawImage(c,0,0,tw,th);
+  const dataUrl=m.toDataURL("image/jpeg",.86);
+  try{sessionStorage.setItem("gotet_lien_img",dataUrl)}catch(e){}
+  try{localStorage.setItem("gotet_lien_img",dataUrl)}catch(e){}
+ }catch(e){}
+}
 async function preShareCard(item){
- if(!item||!API_URL||item._cardCanvas)return;
+ if(!item||item._cardCanvas)return;
  try{
   const c=await makeImage(item);
   c._lastRef=item;
   item._cardCanvas=c;
-  uploadShareCanvas(c,`chu-${slug(item.chu)}.jpg`,item);
+  saveLienCanvas(c);
+  if(API_URL)uploadShareCanvas(c,`chu-${slug(item.chu)}.jpg`,item);
  }catch(e){}
 }
 async function shareSocial(platform,fromModal){
@@ -1190,7 +1201,18 @@ $("musicBtn").onclick=()=>{musicOn=!musicOn;$("musicBtn").textContent=musicOn?"T
 $("tapVoice").onclick=()=>{$("tapVoice").hidden=true;const c=tapCb;tapCb=null;c&&c()};
 $("goChat").onclick=()=>{unlockAudio();unlockMusic();ac();startBg();startChat(PREFILL_NAME)};
 if(PREFILL_NAME){setTimeout(()=>startChat(PREFILL_NAME),120)}
-$("again").onclick=async()=>{hush();$("ov").hidden=true;me("Thầy cho con xin thêm một chữ nữa ạ.");compose('<p class="wait">Thầy đang hạ bút…</p>');await thay("Được, thầy viết thêm cho con một chữ nữa.",null,"again");write()};
+$("goThaDen").onclick=async e=>{
+ e.preventDefault();
+ const href=$("goThaDen").href;
+ try{
+  if(last){
+   const c=last._cardCanvas||await makeImage(last);
+   last._cardCanvas=c;
+   saveLienCanvas(c);
+  }
+ }catch(err){}
+ location.href=href;
+};
 $("next").onclick=reset;
 $("save").onclick=saveImage;
 $("photo").onclick=()=>{ovLine("Nào, cười thật tươi! Chụp xong thầy lồng khung cho.",0,"photo");$("cam").click()};
