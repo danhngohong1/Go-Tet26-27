@@ -83,8 +83,8 @@ tr.an td:last-child{opacity:1}
 </head>
 <body>
 <header>
- <div><h1>Thả đèn ước nguyện · Dashboard</h1><small>FPT Telecom · FTEL30 × GO!</small></div>
- <div id="hd-r" hidden><span class="live"><i></i><span id="cap-nhat"></span></span> <button class="sec mini" id="b-thoat">Đăng xuất</button></div>
+ <div><h1>Go! Tết 26–27 · Dashboard Quản trị</h1><small>FPT Telecom · FTEL30 × GO! <span id="db-badge" class="tag" style="margin-left:6px" hidden></span></small></div>
+ <div id="hd-r" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap" hidden><span class="live"><i></i><span id="cap-nhat"></span></span> <button class="sec mini" id="b-moi">Làm mới</button> <button class="sec mini" id="b-thoat">Đăng xuất</button></div>
 </header>
 
 <form class="login" id="f-login">
@@ -119,7 +119,9 @@ tr.an td:last-child{opacity:1}
   <h2>Danh sách khách</h2>
   <input id="tim" placeholder="Tìm theo tên, số điện thoại hoặc điều ước…" aria-label="Tìm">
   <select id="loc-an" aria-label="Lọc"><option value="">Tất cả</option><option value="hien">Đang hiện</option><option value="an">Đã ẩn</option></select>
-  <button class="pri" id="b-xuat">Tải file Excel (CSV)</button>
+  <button class="pri" id="b-xuat">Tải Excel (CSV)</button>
+  <button class="sec" id="b-xuat-json">Tải DB (JSON)</button>
+  <button class="sec" id="b-xuat-sql">Tải DB (SQL)</button>
  </div>
  <div class="scroll"><table>
   <thead><tr><th>#</th><th>Thời gian</th><th>Khách</th><th>Điều ước</th><th>Lộc</th><th>Booth</th><th></th></tr></thead>
@@ -135,7 +137,7 @@ tr.an td:last-child{opacity:1}
 const $ = (s) => document.querySelector(s);
 const API = new URL('api/admin/', location.href).href;
 const DEMO = new URLSearchParams(location.search).get('demo') === '1' || window.THA_DEN_DEMO === true;
-const KIEU = { 'den-troi': ['Đèn trời', 'var(--troi)'], 'den-do': ['Đèn trời đỏ', 'var(--do)'], 'hoa-dang': ['Hoa đăng', 'var(--hoa)'] };
+const KIEU = { 'den-troi': ['Đèn trời', 'var(--troi)'], 'den-do': ['Đèn trời đỏ', 'var(--do)'] };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
 const ngayVN = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
@@ -204,6 +206,12 @@ function veSo() {
   $('#k-tong-nay').textContent = '+' + fmt(t.homNay) + ' hôm nay';
   $('#k-loc-nay').textContent = '+' + fmt(t.locHomNay) + ' hôm nay';
   $('#k-khach-tl').textContent = t.khach ? 'trung bình ' + (t.tong / t.khach).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' đèn mỗi khách' : '';
+  const dbB = $('#db-badge');
+  if (dbB) {
+    const mapDb = { d1: 'Cloudflare D1', postgres: 'Postgres', 'bo-nho': 'Bộ nhớ tạm', mau: 'Dữ liệu mẫu' };
+    dbB.textContent = 'DB: ' + (mapDb[t.luuTru] || t.luuTru || 'D1');
+    dbB.hidden = false;
+  }
   $('#warn').hidden = t.luuTru !== 'bo-nho';
   $('#warn').textContent = 'Máy chủ chưa nối cơ sở dữ liệu (chưa đặt DATABASE_URL): dữ liệu đang lưu tạm trong bộ nhớ và sẽ MẤT khi máy chủ khởi động lại. Hãy nối Neon trước khi chạy thật.';
 }
@@ -268,13 +276,17 @@ $('#tb').addEventListener('click', async (e) => {
   } catch (err) { if (err.auth) thoat(err.message); else { b.disabled = false; $('#it').textContent = 'Không cập nhật được, thử lại nhé.'; } }
 });
 $('#tim').addEventListener('input', ve); $('#loc-an').addEventListener('change', ve);
-$('#b-xuat').addEventListener('click', async () => {
+async function taiFile(path, name) {
   try {
-    const r = await goi('xuat.csv'); const blob = await r.blob();
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tha-den-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+    const r = await goi(path); const blob = await r.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (err) { if (err.auth) thoat(err.message); }
-});
+}
+$('#b-xuat').addEventListener('click', () => taiFile('xuat.csv', 'tha-den-' + new Date().toISOString().slice(0, 10) + '.csv'));
+$('#b-xuat-json').addEventListener('click', () => taiFile('xuat.json', 'tha-den-db-' + new Date().toISOString().slice(0, 10) + '.json'));
+$('#b-xuat-sql').addEventListener('click', () => taiFile('xuat.sql', 'tha-den-db-' + new Date().toISOString().slice(0, 10) + '.sql'));
+$('#b-moi').addEventListener('click', () => tai().catch((err) => err.auth && thoat(err.message)));
 function vao() { $('#f-login').hidden = true; $('#main').hidden = false; $('#hd-r').hidden = false; }
 function thoat(msg) { KEY = ''; try { sessionStorage.removeItem('thaDenKey'); } catch (e) {} $('#main').hidden = true; $('#hd-r').hidden = true; $('#f-login').hidden = false; $('#e-login').textContent = msg || ''; }
 $('#b-thoat').addEventListener('click', () => thoat());

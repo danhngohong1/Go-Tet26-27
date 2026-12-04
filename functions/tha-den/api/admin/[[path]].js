@@ -116,5 +116,67 @@ export async function onRequest({ request, env, params }) {
     });
   }
 
+  if (sub === 'xuat.json' && request.method === 'GET') {
+    const res = await env.DB.prepare('SELECT * FROM den ORDER BY id ASC').all();
+    const rows = res.results || [];
+    const ngay = new Date().toISOString().slice(0, 10);
+    const payload = {
+      exported_at: new Date().toISOString(),
+      database: 'tet2026-tha-den (Cloudflare D1)',
+      total: rows.length,
+      rows
+    };
+    return new Response(JSON.stringify(payload, null, 2), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Disposition': `attachment; filename="tha-den-db-${ngay}.json"`,
+        ...CORS_HEADERS
+      }
+    });
+  }
+
+  if (sub === 'xuat.sql' && request.method === 'GET') {
+    const res = await env.DB.prepare('SELECT * FROM den ORDER BY id ASC').all();
+    const rows = res.results || [];
+    const ngay = new Date().toISOString().slice(0, 10);
+    const sq = (v) => v == null ? 'NULL' : "'" + String(v).replace(/'/g, "''") + "'";
+    const lines = [
+      `-- Backup DB tet2026-tha-den (Cloudflare D1) - ${new Date().toISOString()}`,
+      'CREATE TABLE IF NOT EXISTS den (',
+      '  id INTEGER PRIMARY KEY AUTOINCREMENT,',
+      '  tao_luc TEXT NOT NULL,',
+      '  ten TEXT NOT NULL,',
+      '  sdt TEXT NOT NULL,',
+      '  uoc TEXT NOT NULL,',
+      '  kieu TEXT NOT NULL,',
+      '  booth TEXT DEFAULT \'\',',
+      '  an INTEGER NOT NULL DEFAULT 0,',
+      '  lan_thu INTEGER NOT NULL DEFAULT 1,',
+      '  nhan_loc INTEGER NOT NULL DEFAULT 0,',
+      '  ip TEXT DEFAULT \'\',',
+      '  ua TEXT DEFAULT \'\'',
+      ');',
+      ''
+    ];
+    for (const r of rows) {
+      lines.push(
+        `INSERT INTO den (id, tao_luc, ten, sdt, uoc, kieu, booth, an, lan_thu, nhan_loc, ip, ua) VALUES (` +
+        `${Number(r.id)}, ${sq(r.tao_luc)}, ${sq(r.ten)}, ${sq(r.sdt)}, ${sq(r.uoc)}, ${sq(r.kieu)}, ${sq(r.booth || '')}, ` +
+        `${r.an ? 1 : 0}, ${Number(r.lan_thu) || 1}, ${r.nhan_loc ? 1 : 0}, ${sq(r.ip || '')}, ${sq(r.ua || '')});`
+      );
+    }
+    return new Response(lines.join('\n') + '\n', {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/sql; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Disposition': `attachment; filename="tha-den-db-${ngay}.sql"`,
+        ...CORS_HEADERS
+      }
+    });
+  }
+
   return jsonRes({ ok: false }, 404);
 }
